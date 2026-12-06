@@ -113,8 +113,9 @@
   let ctxTimer = null;
   const queueContext = () => { clearTimeout(ctxTimer); ctxTimer = setTimeout(updateContext, 120); };
   try { RG.ps.action.addNotificationListener(["select", "make", "delete", "open", "close", "set", "duplicate", "historyStateChanged"], queueContext); } catch (e) {}
-  document.addEventListener("mouseenter", queueContext);
-  setInterval(updateContext, 2500);
+  // no timer: Photoshop tells us about changes, and we re-check when the mouse comes into the panel
+  document.documentElement.addEventListener("mouseenter", queueContext);
+  window.addEventListener("focus", queueContext);
 
   /* ---------- undo ---------- */
   document.getElementById("undo").addEventListener("click", () =>
