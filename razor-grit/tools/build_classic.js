@@ -30,17 +30,27 @@ function binLiteral(buf) {
   return s + '"';
 }
 
-let src = fs.readdirSync(path.join(root, "classic/parts")).filter((f) => f.endsWith(".jsx")).sort()
-  .map((f) => fs.readFileSync(path.join(root, "classic/parts", f), "utf8")).join("\n");
 const J = (o) => JSON.stringify(o, null, 1);
-src = src
-  .replace("/*@@GRADES@@*/", () => J(RG.GRADES))
-  .replace("/*@@GRADE_NAMES@@*/", () => J(Object.keys(RG.GRADES)))
-  .replace("/*@@LOOKS@@*/", () => J(looks))
-  .replace("/*@@LAYOUTS@@*/", () => J(RG.LAYOUTS))
-  .replace("/*@@LOGO@@*/", () => binLiteral(fs.readFileSync(path.join(root, "classic/logo-1x.png"))));
-if (/\/\*@@\w+@@\*\//.test(src)) throw new Error("unfilled placeholder");
-if (/[^\x00-\x7f]/.test(src)) src = src.replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+function assemble(files, logo) {
+  let src = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
+  src = src
+    .replace("/*@@GRADES@@*/", () => J(RG.GRADES))
+    .replace("/*@@GRADE_NAMES@@*/", () => J(Object.keys(RG.GRADES)))
+    .replace("/*@@LOOKS@@*/", () => J(looks))
+    .replace("/*@@LAYOUTS@@*/", () => J(RG.LAYOUTS))
+    .replace("/*@@LOGO@@*/", () => (logo ? binLiteral(fs.readFileSync(path.join(root, "classic/logo-1x.png"))) : '""'));
+  if (/\/\*@@\w+@@\*\//.test(src)) throw new Error("unfilled placeholder");
+  if (/[^\x00-\x7f]/.test(src)) src = src.replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return src;
+}
+const parts = fs.readdirSync(path.join(root, "classic/parts")).filter((f) => f.endsWith(".jsx")).sort().map((f) => path.join(root, "classic/parts", f));
+const src = assemble(parts, true);
+
+// CEP panel host: the same engine without the ScriptUI dialog, plus the evalScript bridge
+let host = assemble(parts.filter((f) => !/_ui\.jsx$/.test(f)).concat([path.join(root, "cep/jsx/bridge.jsx")]), false);
+host = host.replace(/^#target.*\n/m, "").replace("app.bringToFront();", "");
+fs.mkdirSync(path.join(root, "dist"), { recursive: true });
+fs.writeFileSync(path.join(root, "dist/host.jsx"), host);
 const out = path.join(root, "dist/RazorGrit-Classic-2.1.jsx");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, src);

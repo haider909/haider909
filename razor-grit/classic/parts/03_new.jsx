@@ -304,7 +304,7 @@ function mergedSettings(s, over) {
     return o;
 }
 function fLook(doc, s) {
-    var lk = RG.LOOKS[s.look];
+    var lk = s.lookObj || RG.LOOKS[s.look];
     if (!lk) throw new Error("Pick a look first.");
     var ls = mergedSettings(s, lk.set || {});
     var i;

@@ -44,7 +44,9 @@ RG.defaults = {
     erosion: 40, rough: 30, texture: 25,
     glowColor: "FF2A2A", glowRad: 30,
     // MOTION
-    echoCount: 6, echoX: 0, echoY: 45, echoScale: 3, echoRot: 0, echoFade: 85, echoOutline: true, outlineW: 3,
+    echoCount: 6, echoX: 0, echoY: 45, echoScale: 3, echoRot: 0, echoFade: 85, echoOutline: true, outlineW: 3, echoTintOn: false, echoTint: "E8282B",
+    styStroke: true, styStrokeW: 4, styStrokeC: "000000", styShadow: true, styShadowD: 18, styShadowOp: 60, styGlow: false,
+    texFileBlend: "overlay", texFileOp: 60, newSize: 3000,
     smearAngle: 0, smearDist: 140,
     warpStyle: 0, warpBend: 35,
     rgbOffset: 12,

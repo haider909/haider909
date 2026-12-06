@@ -34,10 +34,23 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 | Your Photoshop | File | How it opens |
 |---|---|---|
 | **2023 (v24) or newer** | `dist/RazorGrit-2.1.0.ccx` | Docked panel: **Plugins › Razor Grit** |
-| **CC 2015.5 to 2022, including 2019** | `dist/RazorGrit-Classic-2.1.jsx` | Dialog: **File › Scripts › Razor Grit Classic** |
+| **CC 2015.5 to 2022, including 2019** | `dist/RazorGrit-Panel-2.1.zip` | **Docked panel** (like Properties): **Window › Extensions › Razor Grit** |
+| CC 2015.5 to 2022 (no install) | `dist/RazorGrit-Classic-2.1.jsx` | Dialog: **File › Scripts › Razor Grit Classic** |
 | CS6 / CC | `legacy/RazorGrit.jsx` (v1) | **File › Scripts** |
 
-### Photoshop 2019: install the Classic script
+### Photoshop 2019: install the docked panel (recommended)
+The same panel as the 2023+ plugin (LOOKS, TYPE, MOTION, FINISH, GRADE, EXPORT tabs), running on the Classic engine.
+1. **Unzip** `RazorGrit-Panel-2.1.zip`, then **quit Photoshop**.
+2. **Windows:** double-click **`Install Razor Grit (Windows).bat`**. If SmartScreen appears, click *More info › Run anyway*.
+   **Mac:** right-click **`Install Razor Grit (Mac).command`**, choose **Open**, then **Open** again.
+   The installer copies the panel to `%APPDATA%\Adobe\CEP\extensions\RazorGrit` (Mac: `~/Library/Application Support/Adobe/CEP/extensions/RazorGrit`) and allows unsigned panels (`PlayerDebugMode`).
+3. Start Photoshop: **Window › Extensions › Razor Grit**. Drag the panel's tab next to **Properties** to dock it.
+
+If the menu item is greyed out or the panel is blank, restart the computer once and check that the folder above exists.
+
+**Panel vs. plugin:** everything works the same except live re-fit and Smart Filter grain, which need Photoshop 2023. **RE-FIT SELECTED** re-fits into the area chosen above it.
+
+### Photoshop 2019: or run the Classic script (dialog)
 1. **Quit Photoshop.**
 2. Copy `RazorGrit-Classic-2.1.jsx` into the Scripts folder:
    - **Windows:** `C:\Program Files\Adobe\Adobe Photoshop CC 2019\Presets\Scripts\`
@@ -121,9 +134,11 @@ razor-grit/
 │       └── ui.js           panel UI, saved settings, user looks
 ├── dist/RazorGrit-2.1.0.ccx
 ├── dist/RazorGrit-Classic-2.1.jsx  Classic build for Photoshop CC 2015.5–2022 (incl. 2019)
-├── classic/parts/          Classic source (data is pulled from plugin/js by tools/build_classic.js)
+├── dist/RazorGrit-Panel-2.1.zip     CEP docked panel for Photoshop CC 2015.5–2022 (incl. 2019) + installers
+├── classic/parts/          Classic engine source (data is pulled from plugin/js by tools/build_classic.js)
+├── cep/                    CEP panel: CSXS/manifest.xml, js/cep-bridge.js (UI → engine), jsx/bridge.jsx, installer/
 ├── legacy/RazorGrit.jsx    v1 ScriptUI version for Photoshop CS6
-├── tools/                  build.sh, smoke.js (mocked test run), preview.html + shots.js, make_icons.py, make_assets.py
+├── tools/                  build.sh (builds + tests all three), smoke*.js (mocked test runs), preview.html + shots.js, make_icons.py, make_assets.py
 └── docs/                   panel screenshots
 ```
 

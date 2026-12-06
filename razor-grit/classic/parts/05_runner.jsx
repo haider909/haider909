@@ -29,6 +29,16 @@ function RG_exec() {
 
 function runAction(act) {
     var A = RG.ACTIONS[act];
+    var err = runCore(act);
+    if (err) {
+        alert("RAZOR GRIT - " + A.label + "\n\n" + err.message +
+              (err.line ? "\n(line " + err.line + ")" : ""));
+    }
+}
+
+/* runs one action as a single history step; returns the error (or null) */
+function runCore(act) {
+    var A = RG.ACTIONS[act];
     var doc = app.activeDocument;
     RG.current = act;
     RG.error = null;
@@ -40,10 +50,7 @@ function runAction(act) {
     } catch (e) { RG.error = e; }
     restorePrefs(p);
     try { app.activeDocument.selection.deselect(); } catch (e) {}
-    if (RG.error) {
-        alert("RAZOR GRIT - " + A.label + "\n\n" + RG.error.message +
-              (RG.error.line ? "\n(line " + RG.error.line + ")" : ""));
-    }
+    return RG.error;
 }
 
 function checkDocument() {

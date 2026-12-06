@@ -159,7 +159,7 @@ textarea.area {
 .star { color: var(--mute); font-size: 12px; padding-left: 4px; }
 .star.on { color: var(--red); }
 .card-g { padding: 0 6px 6px 6px; color: var(--mute); font-size: 9px; }
-.lookbox { background-color: #1a1112; background-image: url("img/grain.png"); border: 1px solid var(--redd); border-left: 3px solid var(--red); padding: 10px; margin-bottom: 10px; }
+.lookbox { background-color: #1a1112; background-image: url("img/grain.png"); border: 1px solid var(--redd); border-left: 3px solid var(--red); padding: 10px; margin-bottom: 10px; min-height: 222px; }
 .lookbox .h { font-size: 14px; font-weight: 900; letter-spacing: 2px; margin-bottom: 6px; }
 .lookbox .strip { height: 10px; margin-bottom: 6px; }
 .recipe { color: var(--dim); font-size: 10px; margin: 3px 0; line-height: 14px; }

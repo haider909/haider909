@@ -394,6 +394,7 @@ function kEcho(doc, s) {
     var grp = groupBelow(doc, src, "KINETIC // ECHO x" + n);
     var col = hexColor(s.color);
     try { if (src.kind == LayerKind.TEXT) col = src.textItem.color; } catch (e) {}
+    if (s.echoTintOn && s.echoTint) col = hexColor(s.echoTint);
     for (var i = 1; i <= n; i++) {
         var d = src.duplicate(grp, ElementPlacement.PLACEATEND);
         d.visible = true;
@@ -417,6 +418,12 @@ function kEcho(doc, s) {
             o.opacity = op;
             o.name = "Echo Outline " + i;
             d.remove();
+        } else if (s.echoTintOn) {
+            rasterizeIfNeeded(d);
+            doc.activeLayer = d;
+            doc.selection.selectAll();
+            doc.selection.fill(hexColor(s.echoTint), ColorBlendMode.NORMAL, 100, true);
+            doc.selection.deselect();
         }
     }
     doc.activeLayer = src;

@@ -331,7 +331,7 @@
   seg(b, "Vertical", "fitVAlign", [["top", "TOP"], ["middle", "MIDDLE"], ["bottom", "BOTTOM"]], "Vertical alignment inside the area.");
   slider(b, "Line gap %", "fitGap", 0, 20, "STACK mode: the space between lines, as a percentage of the width.");
   check(b, "Vertical text (rotate 90°)", "fitVertical", "FIT/STRETCH: rotates the text to run up the side before fitting it.");
-  check(b, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
+  if (!RG.CEP) check(b, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
   const modeHint = el("div", "hint help");
   b.appendChild(modeHint);
   function paintModeHints() {
@@ -342,7 +342,10 @@
     }[S.fitMode];
   }
   paintModeHints();
-  buttons(b, [
+  buttons(b, RG.CEP ? [
+    { label: "SET TYPE", cls: "primary big", need: "doc", tip: "Create the text and fit it into the chosen area.", fn: () => run("Auto-Fit Type", RG.fit.autoFit) },
+    { label: "RE-FIT SELECTED", need: "fit", tip: "Re-fit the selected text layer or AUTO-FIT group into the area, mode and alignment chosen above, for example after editing the words.", fn: () => run("Re-Fit", (s) => RG.fit.refit(s, true)) }
+  ] : [
     { label: "SET TYPE", cls: "primary big", need: "doc", tip: "Create the text and fit it into the chosen area.", fn: () => run("Auto-Fit Type", RG.fit.autoFit) },
     { label: "RE-FIT SELECTED", need: "fit", tip: "Re-fit the selected text layer or AUTO-FIT group to its original box, for example after editing the words.", fn: () => run("Re-Fit", (s) => RG.fit.refit(s, false)) },
     { label: "MOVE TO AREA", need: "fit", tip: "Re-fit the selected text into the area, mode and alignment chosen above.", fn: () => run("Fit to Area", (s) => RG.fit.refit(s, true)) }
@@ -479,8 +482,9 @@
       r.appendChild(st);
       c.appendChild(r);
       c.appendChild(el("div", "card-g", lk.genre));
-      c.addEventListener("click", () => { selected = lk; renderGrid(); renderBox(); });
-      c.addEventListener("dblclick", () => { selected = lk; renderGrid(); renderBox(); applySelected(); });
+      // update in place: re-rendering here would swap the card out from under a double-click
+      c.addEventListener("click", () => { selected = lk; Array.from(grid.children).forEach((x) => x.classList.remove("on")); c.classList.add("on"); renderBox(); });
+      c.addEventListener("dblclick", () => { selected = lk; applySelected(); });
       hover(c, lk.desc + "  (double-click to apply)");
       grid.appendChild(c);
     }
@@ -609,7 +613,7 @@
   slider(b, "Size", "grainSize", 0, 5, "Grain clump size.");
   slider(b, "Opacity", "grainOp", 1, 100, "Layer opacity.");
   check(b, "Color grain", "grainColor", "RGB grain instead of mono.");
-  check(b, "Smart Filters (editable later)", "smart", "Double-click Add Noise in the Layers panel later to change it.");
+  if (!RG.CEP) check(b, "Smart Filters (editable later)", "smart", "Double-click Add Noise in the Layers panel later to change it.");
   buttons(b, [{ label: "ADD GRAIN", cls: "primary", need: "doc", tip: "Add the film grain layer.", fn: () => run("Film Grain", RG.fx.grain) }]);
 
   b = section(FP, "GLOW · BLOOM · HALATION", { tip: "Light that blooms from the brightest parts of the image." });
