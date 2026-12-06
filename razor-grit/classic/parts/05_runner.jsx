@@ -79,17 +79,35 @@ function cloneDefaults() {
     return o;
 }
 function settingsFile() { return new File(Folder.userData + "/RazorGrit_Classic21_settings.txt"); }
+/* settings are stored as plain "key<TAB>value" lines and read back as data only (never run as code) */
+function escSetting(v) { return String(v).replace(/\\/g, "\\\\").replace(/\t/g, "\\t").replace(/\r?\n|\r/g, "\\n"); }
+function unescSetting(v) { return v.replace(/\\(\\|t|n)/g, function (m, c) { return c == "t" ? "\t" : (c == "n" ? "\n" : "\\"); }); }
 function loadSettings() {
     RG.s = cloneDefaults();
     try {
         var f = settingsFile();
-        if (f.exists) {
-            f.open("r"); var txt = f.read(); f.close();
-            var o = eval(txt);
-            for (var k in o) if (RG.defaults.hasOwnProperty(k) && typeof o[k] == typeof RG.defaults[k]) RG.s[k] = o[k];
+        if (!f.exists) return;
+        f.open("r"); var txt = f.read(); f.close();
+        var lines = txt.split("\n");
+        for (var i = 0; i < lines.length; i++) {
+            var tab = lines[i].indexOf("\t");
+            if (tab < 1) continue;
+            var k = lines[i].substr(0, tab), raw = unescSetting(lines[i].substr(tab + 1).replace(/\r$/, ""));
+            if (!RG.defaults.hasOwnProperty(k)) continue;
+            var t = typeof RG.defaults[k];
+            if (t == "number") { var n = Number(raw); if (!isNaN(n)) RG.s[k] = n; }
+            else if (t == "boolean") RG.s[k] = raw == "true";
+            else if (t == "string") RG.s[k] = raw;
         }
     } catch (e) {}
 }
 function saveSettings() {
-    try { var f = settingsFile(); f.open("w"); f.write(RG.s.toSource()); f.close(); } catch (e) {}
+    try {
+        var out = [];
+        for (var k in RG.s) {
+            var t = typeof RG.s[k];
+            if (RG.defaults.hasOwnProperty(k) && (t == "number" || t == "boolean" || t == "string")) out.push(k + "\t" + escSetting(RG.s[k]));
+        }
+        var f = settingsFile(); f.open("w"); f.write(out.join("\n")); f.close();
+    } catch (e) {}
 }
