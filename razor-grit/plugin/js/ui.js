@@ -189,12 +189,14 @@
   function slider(p, label, key, min, max, tipText, step, onLive) {
     const c = row(p, label, tipText);
     let lt = null;
-    const live = () => { if (!onLive) return; clearTimeout(lt); lt = setTimeout(onLive, 450); };
+    const live = () => { if (!onLive) return; clearTimeout(lt); lt = setTimeout(onLive, 150); };
     const rng = el("input");
     rng.type = "range"; rng.min = min; rng.max = max; rng.step = step || 1; rng.value = S[key];
     const num = el("input", "num");
     num.type = "text"; num.value = S[key];
-    rng.addEventListener("input", () => { S[key] = Number(rng.value); num.value = S[key]; save(); live(); });
+    // live preview runs when you let go of the slider, not on every pixel of the drag
+    rng.addEventListener("input", () => { S[key] = Number(rng.value); num.value = S[key]; save(); });
+    rng.addEventListener("change", () => { S[key] = Number(rng.value); num.value = S[key]; save(); live(); });
     num.addEventListener("change", () => {
       let v = Number(num.value);
       if (isNaN(v)) v = S[key];

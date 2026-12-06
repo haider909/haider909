@@ -90,6 +90,22 @@ function executeAction(id, desc) {
   }
 }
 const ctx = vm.createContext({
+  executeActionGet(ref) {
+    const c = ref.calls, has = (k, v) => c.some((x) => x[0] === k && (v == null || x[1].includes(v)));
+    const flat = []; (function walk(p) { for (const l of p.children) { flat.push(l); if (l.children) walk(l); } })(doc);
+    const d = (o) => ({ hasKey: (k) => k in o, getString: (k) => o[k], getInteger: (k) => o[k], getBoolean: (k) => o[k], getEnumerationValue: (k) => o[k] });
+    if (has("putProperty", "c:NmbL")) return d({ "c:NmbL": flat.length });
+    const idx = c.find((x) => x[0] === "putIndex");
+    if (idx) return d({ "c:Nm  ": flat[flat.length - idx[1][1]].name });
+    const l = doc.activeLayer; if (!l) throw new Error("no target");
+    const o = { "c:Nm  ": l.name };
+    if (l.typename === "LayerSet") o["s:layerSection"] = "s:layerSectionStart";
+    if (l.isBackgroundLayer) o["c:Bckg"] = true;
+    if (l.kind === "LayerKind.TEXT") o["c:Txt "] = {};
+    if (l.kind === "LayerKind.SMARTOBJECT") o["s:smartObject"] = {};
+    return d(o);
+  },
+  typeIDToStringID: (id) => String(id).replace(/^s:/, ""),
   app, executeAction, alert: (m) => alerts.push(String(m)), confirm: () => true, $: {},
   ActionDescriptor: function () { return descProxy(); }, ActionReference: function () { return descProxy(); }, ActionList: function () { return descProxy(); },
   SolidColor: function () { this.rgb = {}; }, UnitValue: (v) => UV(v),

@@ -80,8 +80,14 @@
     ctx = next;
     if (changed) notify();
   }
-  setInterval(poll, 1200);
-  window.addEventListener("focus", poll);
+  /* No background timer: asking Photoshop while you type, transform or run a filter can crash
+     PS 2019. The panel only checks when the mouse comes into it, or after one of its own actions. */
+  let lastPoll = 0;
+  const pollSoon = () => { const t = Date.now(); if (t - lastPoll < 800) return; lastPoll = t; poll(); };
+  document.documentElement.addEventListener("mouseenter", pollSoon);
+  window.addEventListener("focus", pollSoon);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollSoon(); });
+  /* first check happens when you first point at the panel, never during Photoshop start-up */
 
   /* ---------- runner: one undo step per click, errors shown in the footer ---------- */
   RG.busy = false;

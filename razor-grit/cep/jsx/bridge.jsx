@@ -31,24 +31,40 @@ function RG_run(act, s, replace) {
     }
 }
 
-/* "" = no document, otherwise "<kind>\t<layer name>" */
+/* "" = no document, otherwise "<kind>\t<layer name>\t<has subject>".
+   Read through Action Manager only (fast, no DOM layer walk) and never throws. */
 function RG_context() {
     try {
         if (!app.documents.length) return "";
-        var l;
-        try { l = app.activeDocument.activeLayer; } catch (e) { return "none\t"; }
-        if (!l) return "none\t";
+        var d;
+        try {
+            var r = new ActionReference();
+            r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+            d = executeActionGet(r);
+        } catch (e) { return "none\t\t" + RG_hasSubject(); }
+        var name = d.hasKey(cTID("Nm  ")) ? d.getString(cTID("Nm  ")) : "";
         var kind = "pixel";
-        if (l.typename == "LayerSet") kind = "group";
-        else if (l.isBackgroundLayer) kind = "background";
-        else if (l.kind == LayerKind.TEXT) kind = "text";
-        else if (l.kind == LayerKind.SMARTOBJECT) kind = "smart";
-        return kind + "\t" + l.name + "\t" + RG_hasSubject(app.activeDocument);
+        if (d.hasKey(sTID("layerSection")) && typeIDToStringID(d.getEnumerationValue(sTID("layerSection"))) == "layerSectionStart") kind = "group";
+        else if (d.hasKey(cTID("Bckg")) && d.getBoolean(cTID("Bckg"))) kind = "background";
+        else if (d.hasKey(cTID("Txt "))) kind = "text";
+        else if (d.hasKey(sTID("smartObject"))) kind = "smart";
+        return kind + "\t" + name + "\t" + RG_hasSubject();
     } catch (e) { return ""; }
 }
 
-/* cheap check for the context bar: top-level layers only */
-function RG_hasSubject(doc) {
-    try { for (var i = 0; i < doc.layers.length; i++) if (/^SUBJECT/.test(doc.layers[i].name)) return "1"; } catch (e) {}
+/* is there a SUBJECT layer? names only, through Action Manager, capped */
+function RG_hasSubject() {
+    try {
+        var r = new ActionReference();
+        r.putProperty(cTID("Prpr"), cTID("NmbL"));
+        r.putEnumerated(cTID("Dcmn"), cTID("Ordn"), cTID("Trgt"));
+        var n = executeActionGet(r).getInteger(cTID("NmbL"));
+        for (var i = n; i >= 1 && i > n - 200; i--) {
+            var r2 = new ActionReference();
+            r2.putProperty(cTID("Prpr"), cTID("Nm  "));
+            r2.putIndex(cTID("Lyr "), i);
+            if (/^SUBJECT/.test(executeActionGet(r2).getString(cTID("Nm  ")))) return "1";
+        }
+    } catch (e) {}
     return "0";
 }
