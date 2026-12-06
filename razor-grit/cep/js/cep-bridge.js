@@ -32,6 +32,7 @@
     if ("layTitle" in o) o.layTitle = lines(o.layTitle);
     if ("layArtist" in o) o.layArtist = lines(o.layArtist);
     if ("laySub" in o) o.laySub = lines(o.laySub);
+    if ("layExtra" in o) o.layExtra = lines(o.layExtra);
     if ("text" in o) o.text = lines(o.text);
     if ("fitMode" in o) o.fitMode = MODES[o.fitMode] || 0;
     if ("fitArea" in o) o.fitArea = idx(RG.FIT_AREAS, o.fitArea);

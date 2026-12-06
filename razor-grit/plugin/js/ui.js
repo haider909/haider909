@@ -356,27 +356,49 @@
   text(b, "Artist", "layArtist", "The artist name. Usually set small.");
   area(b, "layTitle", "TITLE\nOne line per row", "The release title. Usually the big one.");
   text(b, "Credit", "laySub", "Optional small line, e.g. PROD. HAIDER RAZA or a release date.");
+  text(b, "Extra", "layExtra", "Small label some layouts use, e.g. VOL. 01 / 2026, a catalog number or a record label. Leave it empty to skip.");
+  color(b, "Accent", "layAccent", "Color of the bars, spines and tapes some layouts draw. Text on them is set in black.");
   const lgrid = el("div", "lgrid");
   b.appendChild(lgrid);
   const layHint = el("div", "hint");
   b.appendChild(layHint);
+  const LAY_FILL = { accent: () => "#" + (S.layAccent || "E8282B"), dark: () => "#0a0a0a", paper: () => "#efe8da", main: () => "#d8d2c8", other: () => "#d8d2c8" };
+  function miniBox(mini, bx, cls) {
+    const r = el("div", cls || "");
+    r.style.left = bx[0] * 100 + "%";
+    r.style.top = bx[1] * 100 + "%";
+    r.style.width = (bx[2] - bx[0]) * 100 + "%";
+    r.style.height = Math.max(1.5, (bx[3] - bx[1]) * 100) + "%";
+    mini.appendChild(r);
+    return r;
+  }
   function renderLayouts() {
     lgrid.innerHTML = "";
     for (const L of RG.LAYOUTS) {
       const t = el("div", "lay" + (S.layout === L.id ? " on" : ""));
       const mini = el("div", "mini");
+      // rendered preview of the real layout (tools/layout_shots.js); sketch as a fallback
+      const img = el("img", "thumb");
+      img.src = "img/layouts/" + L.id + ".jpg";
+      img.addEventListener("error", () => img.remove());
+      mini.appendChild(img);
       for (const it of L.items) {
-        const r = el("div", it.role === "title" ? "t" : "");
-        r.style.left = it.box[0] * 100 + "%";
-        r.style.top = it.box[1] * 100 + "%";
-        r.style.width = (it.box[2] - it.box[0]) * 100 + "%";
-        r.style.height = Math.max(4, (it.box[3] - it.box[1]) * 100) + "%";
-        mini.appendChild(r);
+        if (it.shape === "rect") { miniBox(mini, it.box, "sh").style.backgroundColor = LAY_FILL[it.color || "accent"](); continue; }
+        if (it.shape === "frame") { miniBox(mini, it.box, "fr"); continue; }
+        const rows = it.repeat || 1, h = (it.box[3] - it.box[1]) / rows;
+        for (let i = 0; i < rows; i++) {
+          // text: drawn as a slightly inset bar; title red, other text grey
+          const bx = [it.box[0], it.box[1] + i * h + h * 0.12, it.box[2], it.box[1] + (i + 1) * h - h * 0.12];
+          const hollow = it.outline && !(it.repeat && i === it.solid);
+          const r = miniBox(mini, bx, (it.role === "title" ? "t" : "o") + (hollow ? " hol" : "") + (it.color === "dark" ? " dk" : ""));
+          if (it.op != null) r.style.opacity = Math.max(0.25, it.op / 100);
+        }
       }
       t.appendChild(mini);
       t.appendChild(el("div", "ln", L.name));
+      if (L.tag) t.appendChild(el("div", "lt", L.tag));
       t.addEventListener("click", () => { S.layout = L.id; save(); renderLayouts(); });
-      hover(t, L.desc);
+      hover(t, L.name + " (" + (L.tag || "any") + "): " + L.desc);
       lgrid.appendChild(t);
     }
     const cur = RG.LAYOUTS.find((x) => x.id === S.layout) || RG.LAYOUTS[0];

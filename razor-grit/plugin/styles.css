@@ -172,13 +172,21 @@ textarea.area {
 .gitem .strip { height: 14px; }
 .gitem .gn { padding: 3px 4px; font-size: 9px; font-weight: 700; }
 .lgrid { display: flex; flex-direction: row; flex-wrap: wrap; margin: 2px -2px 6px -2px; }
-.lay { width: 22%; flex: 0 0 22%; margin: 2px 1.5%; cursor: pointer; }
-.lay .mini { position: relative; height: 54px; background-color: #0a0a0a; border: 1px solid var(--line); }
-.lay.on .mini { border-color: var(--red); }
-.lay .mini div { position: absolute; background-color: #6a6662; }
+.lay { width: 30%; flex: 0 0 30%; margin: 3px 1.6%; cursor: pointer; }
+.lay .mini { position: relative; height: 92px; background-color: #121010; background-image: url("img/grain.png"); border: 1px solid var(--line); overflow: hidden; }
+.lay:hover .mini { border-color: #6a2a2c; }
+.lay.on .mini { border-color: var(--red); border-width: 2px; }
+.lay .mini div { position: absolute; }
+.lay .mini .thumb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; }
+.lay .mini div.o { background-color: #8a847c; }
 .lay .mini div.t { background-color: var(--red); }
-.lay .ln { font-size: 8px; color: var(--dim); text-align: center; margin-top: 3px; font-weight: 700; }
+.lay .mini div.t.dk, .lay .mini div.o.dk { background-color: #0a0a0a; }
+.lay .mini div.hol { background-color: transparent; border: 1px solid var(--red); }
+.lay .mini div.fr { border: 1px solid #d8d2c8; }
+.lay .ln { font-size: 9px; color: var(--dim); text-align: center; margin-top: 4px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.lay .lt { font-size: 7px; color: #6d6660; text-align: center; letter-spacing: 1px; margin-top: 1px; }
 .lay.on .ln { color: var(--text); }
+.lay.on .lt { color: var(--red); }
 
 .ulist .u { display: flex; flex-direction: row; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
 

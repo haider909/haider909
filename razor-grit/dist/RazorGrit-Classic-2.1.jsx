@@ -36,7 +36,7 @@ RG.defaults = {
     // AUTO-FIT
     fitText: "NIGHT|DRIVE", fitMode: 0, fitArea: 0, fitMargin: 8, fitAlign: 1, fitVAlign: 1, fitGap: 3, fitVertical: false,
     // LAYOUT
-    layout: 0, layArtist: "HAIDER RAZA", layTitle: "NIGHT|DRIVE", laySub: "PROD. HAIDER RAZA",
+    layout: 0, layArtist: "HAIDER RAZA", layTitle: "NIGHT|DRIVE", laySub: "PROD. HAIDER RAZA", layExtra: "VOL. 01 / 2026", layAccent: "E8282B",
     // FONTS
     text: "HAIDER RAZA", font: "Impact", size: 220, tracking: 60, color: "F2EDE4", caps: true,
     font2: "Arial-BoldMT", color2: "F2EDE4", tracking2: 400,
@@ -1551,7 +1551,8 @@ RG.LAYOUTS = [
  {
   "id": "classic",
   "name": "Classic",
-  "desc": "Artist small on top, title stacked big at the bottom.",
+  "tag": "ANY",
+  "desc": "Artist small on top, title stacked big at the bottom, credit underneath.",
   "items": [
    {
     "role": "artist",
@@ -1559,7 +1560,7 @@ RG.LAYOUTS = [
      0.12,
      0.05,
      0.88,
-     0.11
+     0.1
     ],
     "mode": "fit"
    },
@@ -1586,8 +1587,655 @@ RG.LAYOUTS = [
   ]
  },
  {
+  "id": "mixtape",
+  "name": "Mixtape",
+  "tag": "TRAP / DRILL",
+  "desc": "Mixtape front: artist and volume across the top, an accent rule, and a huge left-aligned title block at the bottom.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.06,
+     0.05,
+     0.52,
+     0.1
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "top"
+   },
+   {
+    "role": "extra",
+    "box": [
+     0.6,
+     0.055,
+     0.94,
+     0.09
+    ],
+    "mode": "fit",
+    "align": "right",
+    "valign": "top"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.06,
+     0.5,
+     0.55,
+     0.535
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom"
+   },
+   {
+    "shape": "rect",
+    "box": [
+     0.06,
+     0.552,
+     0.32,
+     0.562
+    ],
+    "color": "accent"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.06,
+     0.585,
+     0.86,
+     0.945
+    ],
+    "mode": "stack",
+    "align": "left",
+    "valign": "bottom"
+   }
+  ]
+ },
+ {
+  "id": "redbar",
+  "name": "Red Bar",
+  "tag": "DRILL / PUNK",
+  "desc": "A solid accent bar across the middle with the title knocked out of it in black.",
+  "items": [
+   {
+    "shape": "rect",
+    "box": [
+     0,
+     0.4,
+     1,
+     0.6
+    ],
+    "color": "accent"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.04,
+     0.42,
+     0.96,
+     0.58
+    ],
+    "mode": "fill",
+    "line": true,
+    "color": "dark"
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.06,
+     0.33,
+     0.55,
+     0.38
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.45,
+     0.62,
+     0.94,
+     0.655
+    ],
+    "mode": "fit",
+    "align": "right",
+    "valign": "top"
+   }
+  ]
+ },
+ {
+  "id": "wall",
+  "name": "Repeat Wall",
+  "tag": "RAGE / HYPERPOP",
+  "desc": "The title repeated edge to edge in hollow outline, one row solid, with the artist on an accent strip.",
+  "items": [
+   {
+    "role": "title",
+    "box": [
+     0.03,
+     0.03,
+     0.97,
+     0.9
+    ],
+    "mode": "fill",
+    "line": true,
+    "repeat": 7,
+    "solid": 3,
+    "outline": 4
+   },
+   {
+    "shape": "rect",
+    "box": [
+     0,
+     0.915,
+     1,
+     0.975
+    ],
+    "color": "accent"
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.3,
+     0.922,
+     0.7,
+     0.968
+    ],
+    "mode": "fit",
+    "color": "dark"
+   }
+  ]
+ },
+ {
+  "id": "echo",
+  "name": "Outline Echo",
+  "tag": "KINETIC",
+  "desc": "A solid title with hollow outline copies stacked above and below it, like a motion echo.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.25,
+     0.08,
+     0.75,
+     0.13
+    ],
+    "mode": "fit"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.05,
+     0.2,
+     0.95,
+     0.8
+    ],
+    "mode": "fit",
+    "line": true,
+    "repeat": 5,
+    "solid": 2,
+    "outline": 4
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.3,
+     0.86,
+     0.7,
+     0.895
+    ],
+    "mode": "fit"
+   }
+  ]
+ },
+ {
+  "id": "swiss",
+  "name": "Swiss Grid",
+  "tag": "INDIE / ELECTRONIC",
+  "desc": "Clean editorial grid: hairline rules, small labels in the corners, title flush left at the bottom.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.05,
+     0.035,
+     0.5,
+     0.068
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom"
+   },
+   {
+    "role": "extra",
+    "box": [
+     0.5,
+     0.04,
+     0.95,
+     0.068
+    ],
+    "mode": "fit",
+    "align": "right",
+    "valign": "bottom"
+   },
+   {
+    "shape": "rect",
+    "box": [
+     0.05,
+     0.08,
+     0.95,
+     0.0835
+    ],
+    "color": "main"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.05,
+     0.66,
+     0.95,
+     0.9
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom"
+   },
+   {
+    "shape": "rect",
+    "box": [
+     0.05,
+     0.915,
+     0.95,
+     0.9185
+    ],
+    "color": "main"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.05,
+     0.93,
+     0.5,
+     0.96
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "top"
+   }
+  ]
+ },
+ {
+  "id": "framed",
+  "name": "Framed",
+  "tag": "R&B / SOUL",
+  "desc": "A thin frame around the art, artist centered at the top, title and credit at the bottom.",
+  "items": [
+   {
+    "shape": "frame",
+    "box": [
+     0.04,
+     0.04,
+     0.96,
+     0.96
+    ],
+    "color": "main",
+    "w": 8
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.25,
+     0.08,
+     0.75,
+     0.12
+    ],
+    "mode": "fit"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.12,
+     0.63,
+     0.88,
+     0.86
+    ],
+    "mode": "stack",
+    "valign": "bottom"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.3,
+     0.885,
+     0.7,
+     0.915
+    ],
+    "mode": "fit"
+   }
+  ]
+ },
+ {
+  "id": "spine",
+  "name": "Spine",
+  "tag": "PHONK / RAGE",
+  "desc": "An accent spine down the left edge with the title running up it, the artist vertical on the right.",
+  "items": [
+   {
+    "shape": "rect",
+    "box": [
+     0,
+     0,
+     0.2,
+     1
+    ],
+    "color": "accent"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.02,
+     0.03,
+     0.18,
+     0.97
+    ],
+    "mode": "fill",
+    "line": true,
+    "rotate": -90,
+    "color": "dark"
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.925,
+     0.2,
+     0.965,
+     0.8
+    ],
+    "mode": "fit",
+    "rotate": 90
+   },
+   {
+    "role": "extra",
+    "box": [
+     0.6,
+     0.92,
+     0.9,
+     0.95
+    ],
+    "mode": "fit",
+    "align": "right",
+    "valign": "bottom"
+   }
+  ]
+ },
+ {
+  "id": "credits",
+  "name": "Film Credits",
+  "tag": "CINEMATIC",
+  "desc": "Film-poster billing: artist above, a wide title and a small credits line under it.",
+  "items": [
+   {
+    "role": "extra",
+    "box": [
+     0.3,
+     0.06,
+     0.7,
+     0.085
+    ],
+    "mode": "fit"
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.22,
+     0.62,
+     0.78,
+     0.665
+    ],
+    "mode": "fit",
+    "valign": "bottom"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.08,
+     0.685,
+     0.92,
+     0.835
+    ],
+    "mode": "fit",
+    "line": true
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.12,
+     0.86,
+     0.88,
+     0.885
+    ],
+    "mode": "fit"
+   }
+  ]
+ },
+ {
+  "id": "ghost",
+  "name": "Ghost Title",
+  "tag": "DARK / AMBIENT",
+  "desc": "A giant hollow title fills the cover behind a smaller solid one.",
+  "items": [
+   {
+    "role": "title",
+    "box": [
+     0.02,
+     0.02,
+     0.98,
+     0.98
+    ],
+    "mode": "fill",
+    "outline": 4,
+    "op": 45
+   },
+   {
+    "role": "artist",
+    "box": [
+     0.3,
+     0.295,
+     0.7,
+     0.34
+    ],
+    "mode": "fit",
+    "valign": "bottom"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.18,
+     0.37,
+     0.82,
+     0.62
+    ],
+    "mode": "stack"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.33,
+     0.65,
+     0.67,
+     0.68
+    ],
+    "mode": "fit",
+    "valign": "top"
+   }
+  ]
+ },
+ {
+  "id": "tape",
+  "name": "Tape Labels",
+  "tag": "PUNK / LO-FI",
+  "desc": "Label-maker strips that hug the words: the artist on accent tape, the title on paper tape, lower left.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.075,
+     0.64,
+     0.42,
+     0.675
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom",
+    "color": "dark",
+    "tape": "accent"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.075,
+     0.71,
+     0.8,
+     0.83
+    ],
+    "mode": "fit",
+    "line": true,
+    "align": "left",
+    "valign": "top",
+    "color": "dark",
+    "tape": "paper"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.06,
+     0.875,
+     0.55,
+     0.905
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "top"
+   }
+  ]
+ },
+ {
+  "id": "mirror",
+  "name": "Mirror",
+  "tag": "PHONK / DARK",
+  "desc": "The title with a faded upside-down reflection under it.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.3,
+     0.08,
+     0.7,
+     0.12
+    ],
+    "mode": "fit"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.06,
+     0.2,
+     0.94,
+     0.49
+    ],
+    "mode": "fit",
+    "line": true,
+    "valign": "bottom"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.06,
+     0.51,
+     0.94,
+     0.8
+    ],
+    "mode": "fit",
+    "line": true,
+    "valign": "top",
+    "flip": true,
+    "op": 30
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.3,
+     0.88,
+     0.7,
+     0.91
+    ],
+    "mode": "fit"
+   }
+  ]
+ },
+ {
+  "id": "corners",
+  "name": "Four Corners",
+  "tag": "EDITORIAL",
+  "desc": "A label in each corner with the title stacked big at the bottom right.",
+  "items": [
+   {
+    "role": "artist",
+    "box": [
+     0.05,
+     0.05,
+     0.45,
+     0.1
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "top"
+   },
+   {
+    "role": "extra",
+    "box": [
+     0.6,
+     0.05,
+     0.95,
+     0.08
+    ],
+    "mode": "fit",
+    "align": "right",
+    "valign": "top"
+   },
+   {
+    "role": "sub",
+    "box": [
+     0.05,
+     0.915,
+     0.4,
+     0.945
+    ],
+    "mode": "fit",
+    "align": "left",
+    "valign": "bottom"
+   },
+   {
+    "role": "title",
+    "box": [
+     0.45,
+     0.62,
+     0.95,
+     0.945
+    ],
+    "mode": "stack",
+    "align": "right",
+    "valign": "bottom"
+   }
+  ]
+ },
+ {
   "id": "center",
   "name": "Center Stack",
+  "tag": "ANY",
   "desc": "Title stacked in the middle, artist above, credit below.",
   "items": [
    {
@@ -1623,130 +2271,10 @@ RG.LAYOUTS = [
   ]
  },
  {
-  "id": "block",
-  "name": "Bottom Block",
-  "desc": "Left-aligned title block in the lower left, like an editorial poster.",
-  "items": [
-   {
-    "role": "sub",
-    "box": [
-     0.06,
-     0.05,
-     0.36,
-     0.08
-    ],
-    "mode": "fit",
-    "align": "left"
-   },
-   {
-    "role": "artist",
-    "box": [
-     0.06,
-     0.53,
-     0.46,
-     0.58
-    ],
-    "mode": "fit",
-    "align": "left"
-   },
-   {
-    "role": "title",
-    "box": [
-     0.06,
-     0.61,
-     0.72,
-     0.94
-    ],
-    "mode": "stack",
-    "align": "left",
-    "valign": "bottom"
-   }
-  ]
- },
- {
-  "id": "heavy",
-  "name": "Top Heavy",
-  "desc": "Huge stacked title across the top half.",
-  "items": [
-   {
-    "role": "title",
-    "box": [
-     0.04,
-     0.04,
-     0.96,
-     0.47
-    ],
-    "mode": "stack",
-    "valign": "top"
-   },
-   {
-    "role": "sub",
-    "box": [
-     0.05,
-     0.9,
-     0.36,
-     0.94
-    ],
-    "mode": "fit",
-    "align": "left"
-   },
-   {
-    "role": "artist",
-    "box": [
-     0.55,
-     0.89,
-     0.95,
-     0.95
-    ],
-    "mode": "fit",
-    "align": "right"
-   }
-  ]
- },
- {
-  "id": "vertical",
-  "name": "Side Vertical",
-  "desc": "Title runs up the left edge.",
-  "items": [
-   {
-    "role": "title",
-    "box": [
-     0.03,
-     0.05,
-     0.2,
-     0.95
-    ],
-    "mode": "fit",
-    "rotate": -90
-   },
-   {
-    "role": "artist",
-    "box": [
-     0.55,
-     0.06,
-     0.95,
-     0.12
-    ],
-    "mode": "fit",
-    "align": "right"
-   },
-   {
-    "role": "sub",
-    "box": [
-     0.6,
-     0.9,
-     0.95,
-     0.94
-    ],
-    "mode": "fit",
-    "align": "right"
-   }
-  ]
- },
- {
   "id": "bleed",
   "name": "Full Bleed",
-  "desc": "Title stretched edge to edge. Great under a texture or blend mode.",
+  "tag": "ANY",
+  "desc": "Title stretched edge to edge with the artist on top. Great under a blend mode or texture.",
   "items": [
    {
     "role": "title",
@@ -1767,86 +2295,6 @@ RG.LAYOUTS = [
      0.535
     ],
     "mode": "fit"
-   }
-  ]
- },
- {
-  "id": "band",
-  "name": "Center Band",
-  "desc": "Title stretched into a band across the middle.",
-  "items": [
-   {
-    "role": "artist",
-    "box": [
-     0.3,
-     0.33,
-     0.7,
-     0.38
-    ],
-    "mode": "fit"
-   },
-   {
-    "role": "title",
-    "box": [
-     0.03,
-     0.4,
-     0.97,
-     0.6
-    ],
-    "mode": "fill"
-   },
-   {
-    "role": "sub",
-    "box": [
-     0.35,
-     0.62,
-     0.65,
-     0.66
-    ],
-    "mode": "fit"
-   }
-  ]
- },
- {
-  "id": "corners",
-  "name": "Corners",
-  "desc": "Artist top left, credit top right, title bottom right.",
-  "items": [
-   {
-    "role": "artist",
-    "box": [
-     0.05,
-     0.05,
-     0.45,
-     0.11
-    ],
-    "mode": "fit",
-    "align": "left",
-    "valign": "top"
-   },
-   {
-    "role": "sub",
-    "box": [
-     0.6,
-     0.05,
-     0.95,
-     0.09
-    ],
-    "mode": "fit",
-    "align": "right",
-    "valign": "top"
-   },
-   {
-    "role": "title",
-    "box": [
-     0.38,
-     0.66,
-     0.95,
-     0.95
-    ],
-    "mode": "stack",
-    "align": "right",
-    "valign": "bottom"
    }
   ]
  }
@@ -2824,18 +3272,102 @@ function tRefit(doc, s) {
 /* =====================================================================
    SMART LAYOUT: artist + title + credit in one click
    ===================================================================== */
+var LAY_COLORS = { dark: "0A0A0A", paper: "F1EBDD" };
+var ROLE_NAME = { title: "TITLE", artist: "ARTIST", sub: "CREDIT", extra: "EXTRA" };
+function layColor(s, c, role) {
+    c = c || (role == "title" ? "main" : "other");
+    if (c == "main") return s.color;
+    if (c == "other") return s.color2;
+    if (c == "accent") return s.layAccent || "E8282B";
+    return LAY_COLORS[c] || c;
+}
+/* layer-effect stroke via Action Manager (outside, solid color) */
+function strokeFX(l, w, hexc) {
+    var st = new ActionDescriptor();
+    st.putBoolean(cTID("enab"), true);
+    st.putEnumerated(cTID("Styl"), cTID("FStl"), cTID("OutF"));
+    st.putEnumerated(cTID("PntT"), cTID("FrFl"), cTID("SClr"));
+    st.putEnumerated(cTID("Md  "), cTID("BlnM"), cTID("Nrml"));
+    st.putUnitDouble(cTID("Opct"), cTID("#Prc"), 100);
+    st.putUnitDouble(cTID("Sz  "), cTID("#Pxl"), Math.max(1, Math.round(w)));
+    st.putObject(cTID("Clr "), cTID("RGBC"), rgbDesc(hexToRgb(hexc)));
+    var fx = new ActionDescriptor();
+    fx.putUnitDouble(cTID("Scl "), cTID("#Prc"), 100);
+    fx.putObject(cTID("FrFX"), cTID("FrFX"), st);
+    var d = new ActionDescriptor();
+    var r = new ActionReference();
+    r.putProperty(cTID("Prpr"), cTID("Lefx"));
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    d.putObject(cTID("T   "), cTID("Lefx"), fx);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+function outlineLayer(doc, l, w, hexc) {
+    var list = [];
+    if (l.typename == "LayerSet") { for (var i = 0; i < l.artLayers.length; i++) list.push(l.artLayers[i]); }
+    else list.push(l);
+    for (var j = 0; j < list.length; j++) {
+        doc.activeLayer = list[j];
+        strokeFX(list[j], w * SF(doc), hexc);
+        list[j].fillOpacity = 0;
+    }
+}
+function rectSel(doc, bx) { doc.selection.select([[bx.l, bx.t], [bx.r, bx.t], [bx.r, bx.b], [bx.l, bx.b]]); }
+function layRect(doc, bx, hexc, op, name) {
+    var l = newLayer(doc, name);
+    rectSel(doc, bx);
+    doc.selection.fill(hexColor(hexc));
+    doc.selection.deselect();
+    l.opacity = op == null ? 100 : op;
+    return l;
+}
+function layFrame(doc, bx, w, hexc, name) {
+    var l = newLayer(doc, name);
+    var k = Math.max(1, w * SF(doc));
+    rectSel(doc, box(bx.l + k / 2, bx.t + k / 2, bx.r - k / 2, bx.b - k / 2));
+    doc.selection.stroke(hexColor(hexc), Math.round(k), StrokeLocation.CENTER, ColorBlendMode.NORMAL, 100, false);
+    doc.selection.deselect();
+    return l;
+}
+function layText(doc, s, it, txt, bx, name, outline) {
+    var st = styleFrom(s, it.role == "title" ? "title" : "other");
+    st.color = layColor(s, it.color, it.role);
+    var o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
+    var l = setText(doc, txt, bx, o, st, name);
+    if (it.flip) l.resize(100, -100, AnchorPosition.MIDDLECENTER);
+    if (outline) outlineLayer(doc, l, outline, st.color);
+    if (it.op != null) l.opacity = it.op;
+    if (!it.tape) return [l];
+    var b = lb(l), px = b.h * 0.32, py = b.h * 0.2;
+    var tape = layRect(doc, box(b.l - px, b.t - py, b.r + px, b.b + py), layColor(s, it.tape), null, "TAPE // " + it.tape);
+    tape.move(l, ElementPlacement.PLACEAFTER);
+    return [tape, l];
+}
+function pushAll(a, b) { for (var i = 0; i < b.length; i++) a.push(b[i]); }
 function tLayout(doc, s) {
     var lay = RG.LAYOUTS[s.layout] || RG.LAYOUTS[0];
-    var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub };
+    var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
     var made = [];
     for (var i = 0; i < lay.items.length; i++) {
         var it = lay.items[i];
+        var bx = fracBox(doc, it.box);
+        if (it.shape == "rect") { made.push(layRect(doc, bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
+        if (it.shape == "frame") { made.push(layFrame(doc, bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
         var t = texts[it.role];
         if (!splitLines(t).length) continue;
-        var o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
-        var nm = (it.role == "title" ? "TITLE" : (it.role == "artist" ? "ARTIST" : "CREDIT")) + " // " + splitLines(t).join(" ").substr(0, 24);
-        made.push(setText(doc, t, fracBox(doc, it.box), o, styleFrom(s, it.role == "title" ? "title" : "other"), nm));
+        if (it.line) t = splitLines(t).join(" ");
+        var nm = ROLE_NAME[it.role] + " // " + splitLines(t).join(" ").substr(0, 24);
+        if (it.repeat) {
+            var n = it.repeat, rh = bx.h / n, pad = rh * 0.04;
+            for (var k = 0; k < n; k++) {
+                var rb = box(bx.l, bx.t + k * rh + pad, bx.r, bx.t + (k + 1) * rh - pad);
+                var solid = (k == it.solid);
+                pushAll(made, layText(doc, s, it, t, rb, nm + (solid ? "" : " (outline " + (k + 1) + ")"), solid ? 0 : it.outline));
+            }
+            continue;
+        }
+        pushAll(made, layText(doc, s, it, t, bx, nm, it.outline || 0));
     }
     var g = groupOf(doc, made, "LAYOUT // " + lay.name);
     keepUnderFinish(doc, g);
@@ -3285,7 +3817,9 @@ function showUI() {
     textField(pY, "Artist", "layArtist", 22);
     textField(pY, "Title", "layTitle", 22, "One line per row.", true);
     textField(pY, "Credit", "laySub", 22, "Optional, e.g. PROD. HAIDER RAZA");
-    var layNames = []; for (var li = 0; li < RG.LAYOUTS.length; li++) layNames.push(RG.LAYOUTS[li].name);
+    textField(pY, "Extra", "layExtra", 22, "Small label some layouts use, e.g. VOL. 01 / 2026 or a catalog number. Empty = skip.");
+    textField(pY, "Accent hex", "layAccent", 8, "Color of the bars, spines and tapes some layouts draw.");
+    var layNames = []; for (var li = 0; li < RG.LAYOUTS.length; li++) layNames.push(RG.LAYOUTS[li].name + (RG.LAYOUTS[li].tag ? "   (" + RG.LAYOUTS[li].tag + ")" : ""));
     var layHint = null;
     drop(pY, "Layout", "layout", layNames, "Cover layout.", function (i) { if (layHint) layHint.text = RG.LAYOUTS[i].desc; });
     layHint = hint(pY, (RG.LAYOUTS[s.layout] || RG.LAYOUTS[0]).desc);

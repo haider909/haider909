@@ -238,52 +238,162 @@
     REG.set(out.id, Object.assign({}, o, { kind: "single" }));
   }
 
-  /* ---------- SMART LAYOUTS (artist + title + subtitle) ---------- */
+  /* ---------- SMART LAYOUTS: full cover typography compositions ----------
+   * Inspired by the way real album covers are typeset (mixtape fronts, drill
+   * bars, Swiss indie grids, film-poster billing, punk tape labels...). They are
+   * original arrangements, not copies of any specific cover.
+   * text item:  role title|artist|sub|extra, box [l,t,r,b] (0..1), mode fit|fill|stack,
+   *             align, valign, rotate, color main|other|accent|dark|paper, op, line (title on one line),
+   *             outline px (hollow letters), flip (mirror copy), repeat n rows (solid = the filled row),
+ *             tape accent|paper|dark (a strip drawn behind the text that hugs the words)
+   * shape item: shape rect|frame, box, color, op, w (frame px at 3000)
+   * ------------------------------------------------------------------------ */
   RG.LAYOUTS = [
-    { id: "classic", name: "Classic", desc: "Artist small on top, title stacked big at the bottom.", items: [
-      { role: "artist", box: [0.12, 0.05, 0.88, 0.11], mode: "fit" },
+    { id: "classic", name: "Classic", tag: "ANY", desc: "Artist small on top, title stacked big at the bottom, credit underneath.", items: [
+      { role: "artist", box: [0.12, 0.05, 0.88, 0.1], mode: "fit" },
       { role: "title", box: [0.06, 0.6, 0.94, 0.89], mode: "stack" },
       { role: "sub", box: [0.3, 0.915, 0.7, 0.95], mode: "fit" } ] },
-    { id: "center", name: "Center Stack", desc: "Title stacked in the middle, artist above, credit below.", items: [
+    { id: "mixtape", name: "Mixtape", tag: "TRAP / DRILL", desc: "Mixtape front: artist and volume across the top, an accent rule, and a huge left-aligned title block at the bottom.", items: [
+      { role: "artist", box: [0.06, 0.05, 0.52, 0.1], mode: "fit", align: "left", valign: "top" },
+      { role: "extra", box: [0.6, 0.055, 0.94, 0.09], mode: "fit", align: "right", valign: "top" },
+      { role: "sub", box: [0.06, 0.5, 0.55, 0.535], mode: "fit", align: "left", valign: "bottom" },
+      { shape: "rect", box: [0.06, 0.552, 0.32, 0.562], color: "accent" },
+      { role: "title", box: [0.06, 0.585, 0.86, 0.945], mode: "stack", align: "left", valign: "bottom" } ] },
+    { id: "redbar", name: "Red Bar", tag: "DRILL / PUNK", desc: "A solid accent bar across the middle with the title knocked out of it in black.", items: [
+      { shape: "rect", box: [0, 0.4, 1, 0.6], color: "accent" },
+      { role: "title", box: [0.04, 0.42, 0.96, 0.58], mode: "fill", line: true, color: "dark" },
+      { role: "artist", box: [0.06, 0.33, 0.55, 0.38], mode: "fit", align: "left", valign: "bottom" },
+      { role: "sub", box: [0.45, 0.62, 0.94, 0.655], mode: "fit", align: "right", valign: "top" } ] },
+    { id: "wall", name: "Repeat Wall", tag: "RAGE / HYPERPOP", desc: "The title repeated edge to edge in hollow outline, one row solid, with the artist on an accent strip.", items: [
+      { role: "title", box: [0.03, 0.03, 0.97, 0.9], mode: "fill", line: true, repeat: 7, solid: 3, outline: 4 },
+      { shape: "rect", box: [0, 0.915, 1, 0.975], color: "accent" },
+      { role: "artist", box: [0.3, 0.922, 0.7, 0.968], mode: "fit", color: "dark" } ] },
+    { id: "echo", name: "Outline Echo", tag: "KINETIC", desc: "A solid title with hollow outline copies stacked above and below it, like a motion echo.", items: [
+      { role: "artist", box: [0.25, 0.08, 0.75, 0.13], mode: "fit" },
+      { role: "title", box: [0.05, 0.2, 0.95, 0.8], mode: "fit", line: true, repeat: 5, solid: 2, outline: 4 },
+      { role: "sub", box: [0.3, 0.86, 0.7, 0.895], mode: "fit" } ] },
+    { id: "swiss", name: "Swiss Grid", tag: "INDIE / ELECTRONIC", desc: "Clean editorial grid: hairline rules, small labels in the corners, title flush left at the bottom.", items: [
+      { role: "artist", box: [0.05, 0.035, 0.5, 0.068], mode: "fit", align: "left", valign: "bottom" },
+      { role: "extra", box: [0.5, 0.04, 0.95, 0.068], mode: "fit", align: "right", valign: "bottom" },
+      { shape: "rect", box: [0.05, 0.08, 0.95, 0.0835], color: "main" },
+      { role: "title", box: [0.05, 0.66, 0.95, 0.9], mode: "fit", align: "left", valign: "bottom" },
+      { shape: "rect", box: [0.05, 0.915, 0.95, 0.9185], color: "main" },
+      { role: "sub", box: [0.05, 0.93, 0.5, 0.96], mode: "fit", align: "left", valign: "top" } ] },
+    { id: "framed", name: "Framed", tag: "R&B / SOUL", desc: "A thin frame around the art, artist centered at the top, title and credit at the bottom.", items: [
+      { shape: "frame", box: [0.04, 0.04, 0.96, 0.96], color: "main", w: 8 },
+      { role: "artist", box: [0.25, 0.08, 0.75, 0.12], mode: "fit" },
+      { role: "title", box: [0.12, 0.63, 0.88, 0.86], mode: "stack", valign: "bottom" },
+      { role: "sub", box: [0.3, 0.885, 0.7, 0.915], mode: "fit" } ] },
+    { id: "spine", name: "Spine", tag: "PHONK / RAGE", desc: "An accent spine down the left edge with the title running up it, the artist vertical on the right.", items: [
+      { shape: "rect", box: [0, 0, 0.2, 1], color: "accent" },
+      { role: "title", box: [0.02, 0.03, 0.18, 0.97], mode: "fill", line: true, rotate: -90, color: "dark" },
+      { role: "artist", box: [0.925, 0.2, 0.965, 0.8], mode: "fit", rotate: 90 },
+      { role: "extra", box: [0.6, 0.92, 0.9, 0.95], mode: "fit", align: "right", valign: "bottom" } ] },
+    { id: "credits", name: "Film Credits", tag: "CINEMATIC", desc: "Film-poster billing: artist above, a wide title and a small credits line under it.", items: [
+      { role: "extra", box: [0.3, 0.06, 0.7, 0.085], mode: "fit" },
+      { role: "artist", box: [0.22, 0.62, 0.78, 0.665], mode: "fit", valign: "bottom" },
+      { role: "title", box: [0.08, 0.685, 0.92, 0.835], mode: "fit", line: true },
+      { role: "sub", box: [0.12, 0.86, 0.88, 0.885], mode: "fit" } ] },
+    { id: "ghost", name: "Ghost Title", tag: "DARK / AMBIENT", desc: "A giant hollow title fills the cover behind a smaller solid one.", items: [
+      { role: "title", box: [0.02, 0.02, 0.98, 0.98], mode: "fill", outline: 4, op: 45 },
+      { role: "artist", box: [0.3, 0.295, 0.7, 0.34], mode: "fit", valign: "bottom" },
+      { role: "title", box: [0.18, 0.37, 0.82, 0.62], mode: "stack" },
+      { role: "sub", box: [0.33, 0.65, 0.67, 0.68], mode: "fit", valign: "top" } ] },
+    { id: "tape", name: "Tape Labels", tag: "PUNK / LO-FI", desc: "Label-maker strips that hug the words: the artist on accent tape, the title on paper tape, lower left.", items: [
+      { role: "artist", box: [0.075, 0.64, 0.42, 0.675], mode: "fit", align: "left", valign: "bottom", color: "dark", tape: "accent" },
+      { role: "title", box: [0.075, 0.71, 0.8, 0.83], mode: "fit", line: true, align: "left", valign: "top", color: "dark", tape: "paper" },
+      { role: "sub", box: [0.06, 0.875, 0.55, 0.905], mode: "fit", align: "left", valign: "top" } ] },
+    { id: "mirror", name: "Mirror", tag: "PHONK / DARK", desc: "The title with a faded upside-down reflection under it.", items: [
+      { role: "artist", box: [0.3, 0.08, 0.7, 0.12], mode: "fit" },
+      { role: "title", box: [0.06, 0.2, 0.94, 0.49], mode: "fit", line: true, valign: "bottom" },
+      { role: "title", box: [0.06, 0.51, 0.94, 0.8], mode: "fit", line: true, valign: "top", flip: true, op: 30 },
+      { role: "sub", box: [0.3, 0.88, 0.7, 0.91], mode: "fit" } ] },
+    { id: "corners", name: "Four Corners", tag: "EDITORIAL", desc: "A label in each corner with the title stacked big at the bottom right.", items: [
+      { role: "artist", box: [0.05, 0.05, 0.45, 0.1], mode: "fit", align: "left", valign: "top" },
+      { role: "extra", box: [0.6, 0.05, 0.95, 0.08], mode: "fit", align: "right", valign: "top" },
+      { role: "sub", box: [0.05, 0.915, 0.4, 0.945], mode: "fit", align: "left", valign: "bottom" },
+      { role: "title", box: [0.45, 0.62, 0.95, 0.945], mode: "stack", align: "right", valign: "bottom" } ] },
+    { id: "center", name: "Center Stack", tag: "ANY", desc: "Title stacked in the middle, artist above, credit below.", items: [
       { role: "artist", box: [0.25, 0.2, 0.75, 0.255], mode: "fit" },
       { role: "title", box: [0.1, 0.29, 0.9, 0.71], mode: "stack" },
       { role: "sub", box: [0.32, 0.745, 0.68, 0.78], mode: "fit" } ] },
-    { id: "block", name: "Bottom Block", desc: "Left-aligned title block in the lower left, like an editorial poster.", items: [
-      { role: "sub", box: [0.06, 0.05, 0.36, 0.08], mode: "fit", align: "left" },
-      { role: "artist", box: [0.06, 0.53, 0.46, 0.58], mode: "fit", align: "left" },
-      { role: "title", box: [0.06, 0.61, 0.72, 0.94], mode: "stack", align: "left", valign: "bottom" } ] },
-    { id: "heavy", name: "Top Heavy", desc: "Huge stacked title across the top half.", items: [
-      { role: "title", box: [0.04, 0.04, 0.96, 0.47], mode: "stack", valign: "top" },
-      { role: "sub", box: [0.05, 0.9, 0.36, 0.94], mode: "fit", align: "left" },
-      { role: "artist", box: [0.55, 0.89, 0.95, 0.95], mode: "fit", align: "right" } ] },
-    { id: "vertical", name: "Side Vertical", desc: "Title runs up the left edge.", items: [
-      { role: "title", box: [0.03, 0.05, 0.2, 0.95], mode: "fit", rotate: -90 },
-      { role: "artist", box: [0.55, 0.06, 0.95, 0.12], mode: "fit", align: "right" },
-      { role: "sub", box: [0.6, 0.9, 0.95, 0.94], mode: "fit", align: "right" } ] },
-    { id: "bleed", name: "Full Bleed", desc: "Title stretched edge to edge. Great under a texture or blend mode.", items: [
+    { id: "bleed", name: "Full Bleed", tag: "ANY", desc: "Title stretched edge to edge with the artist on top. Great under a blend mode or texture.", items: [
       { role: "title", box: [0.02, 0.02, 0.98, 0.98], mode: "fill" },
-      { role: "artist", box: [0.3, 0.465, 0.7, 0.535], mode: "fit" } ] },
-    { id: "band", name: "Center Band", desc: "Title stretched into a band across the middle.", items: [
-      { role: "artist", box: [0.3, 0.33, 0.7, 0.38], mode: "fit" },
-      { role: "title", box: [0.03, 0.4, 0.97, 0.6], mode: "fill" },
-      { role: "sub", box: [0.35, 0.62, 0.65, 0.66], mode: "fit" } ] },
-    { id: "corners", name: "Corners", desc: "Artist top left, credit top right, title bottom right.", items: [
-      { role: "artist", box: [0.05, 0.05, 0.45, 0.11], mode: "fit", align: "left", valign: "top" },
-      { role: "sub", box: [0.6, 0.05, 0.95, 0.09], mode: "fit", align: "right", valign: "top" },
-      { role: "title", box: [0.38, 0.66, 0.95, 0.95], mode: "stack", align: "right", valign: "bottom" } ] }
+      { role: "artist", box: [0.3, 0.465, 0.7, 0.535], mode: "fit" } ] }
   ];
+  RG.LAY_COLORS = { dark: "0A0A0A", paper: "F1EBDD" };
+  const ROLE_NAME = { title: "TITLE", artist: "ARTIST", sub: "CREDIT", extra: "EXTRA" };
+
+  function layColor(s, c, role) {
+    c = c || (role === "title" ? "main" : "other");
+    return { main: s.color, other: s.color2, accent: s.layAccent || "E8282B", dark: RG.LAY_COLORS.dark, paper: RG.LAY_COLORS.paper }[c] || c;
+  }
+  /* hollow letters: fill opacity 0 + an outside stroke in the text color */
+  async function outlineLayer(l, w, colorHex) {
+    const targets = P.isGroup(l) ? (l.layers || []) : [l];
+    for (const t of targets) {
+      await P.selectLayer(t);
+      await P.bp({ _obj: "set", _target: [{ _ref: "property", _property: "layerEffects" }, P.TGT_LAYER], to: {
+        _obj: "layerEffects", scale: P.pct(100),
+        frameFX: { _obj: "frameFX", enabled: true, present: true, showInDialog: true,
+          style: { _enum: "frameStyle", _value: "outsetFrame" }, paintType: { _enum: "frameFill", _value: "solidColor" },
+          mode: { _enum: "blendMode", _value: "normal" }, opacity: P.pct(100), size: P.px(Math.max(1, Math.round(w * P.SF()))), color: P.rgb(hex(colorHex)) } } });
+      t.fillOpacity = 0;
+    }
+  }
+  async function layRect(bx, colorHex, op, name) {
+    const l = await P.newLayer(name);
+    await P.selectRect(bx.l, bx.t, bx.r, bx.b);
+    await P.fill(hex(colorHex));
+    await P.deselect();
+    P.props(l, { opacity: op == null ? 100 : op });
+    return l;
+  }
+  async function layFrame(bx, w, colorHex, name) {
+    const l = await P.newLayer(name);
+    const k = Math.max(1, w * P.SF());
+    await P.selectRect(bx.l + k / 2, bx.t + k / 2, bx.r - k / 2, bx.b - k / 2);
+    await P.stroke(hex(colorHex), k);
+    await P.deselect();
+    return l;
+  }
+  async function layText(s, it, txt, bx, name) {
+    const st = Object.assign(styleFrom(s, it.role === "title" ? "title" : "other"), { color: layColor(s, it.color, it.role) });
+    const o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
+    let l = await setOne(txt, bx, o, st, name);
+    if (it.flip) { await P.selectLayer(l); await P.bp({ _obj: "flip", _target: [P.TGT_LAYER], axis: { _enum: "orientation", _value: "vertical" } }); }
+    if (it.outline) await outlineLayer(l, it.outline, st.color);
+    if (it.op != null) P.props(l, { opacity: it.op });
+    if (!it.tape) return [l];
+    const b = lb(l), px = b.h * 0.32, py = b.h * 0.2;
+    const tape = await layRect(box(b.l - px, b.t - py, b.r + px, b.b + py), layColor(s, it.tape), null, "TAPE // " + it.tape);
+    await P.moveAfter(tape, l);
+    return [tape, l];
+  }
 
   async function buildLayout(s) {
     const lay = RG.LAYOUTS.find((x) => x.id === s.layout) || RG.LAYOUTS[0];
-    const texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub };
+    const texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
     const made = [];
     for (const it of lay.items) {
-      const t = texts[it.role];
+      const bx = fracBox(it.box);
+      if (it.shape === "rect") { made.push(await layRect(bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
+      if (it.shape === "frame") { made.push(await layFrame(bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
+      let t = texts[it.role];
       if (!splitLines(t).length) continue;
-      const o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
-      const nm = (it.role === "title" ? "TITLE" : it.role === "artist" ? "ARTIST" : "CREDIT") + " // " + splitLines(t).join(" ").slice(0, 24);
-      made.push(await setOne(t, fracBox(it.box), o, styleFrom(s, it.role === "title" ? "title" : "other"), nm));
+      if (it.line) t = splitLines(t).join(" ");
+      const nm = ROLE_NAME[it.role] + " // " + splitLines(t).join(" ").slice(0, 24);
+      if (it.repeat) {
+        const n = it.repeat, rh = bx.h / n, pad = rh * 0.04;
+        for (let i = 0; i < n; i++) {
+          const rb = box(bx.l, bx.t + i * rh + pad, bx.r, bx.t + (i + 1) * rh - pad);
+          const solid = i === it.solid;
+          made.push(...(await layText(s, Object.assign({}, it, { outline: solid ? 0 : it.outline }), t, rb, nm + (solid ? "" : " (outline " + (i + 1) + ")"))));
+        }
+        continue;
+      }
+      made.push(...(await layText(s, it, t, bx, nm)));
     }
     const g = await P.doc().createLayerGroup({ name: "LAYOUT // " + lay.name, fromLayers: made });
     await keepUnderFinish(g);

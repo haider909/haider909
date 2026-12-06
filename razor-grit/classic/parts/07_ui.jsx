@@ -117,7 +117,9 @@ function showUI() {
     textField(pY, "Artist", "layArtist", 22);
     textField(pY, "Title", "layTitle", 22, "One line per row.", true);
     textField(pY, "Credit", "laySub", 22, "Optional, e.g. PROD. HAIDER RAZA");
-    var layNames = []; for (var li = 0; li < RG.LAYOUTS.length; li++) layNames.push(RG.LAYOUTS[li].name);
+    textField(pY, "Extra", "layExtra", 22, "Small label some layouts use, e.g. VOL. 01 / 2026 or a catalog number. Empty = skip.");
+    textField(pY, "Accent hex", "layAccent", 8, "Color of the bars, spines and tapes some layouts draw.");
+    var layNames = []; for (var li = 0; li < RG.LAYOUTS.length; li++) layNames.push(RG.LAYOUTS[li].name + (RG.LAYOUTS[li].tag ? "   (" + RG.LAYOUTS[li].tag + ")" : ""));
     var layHint = null;
     drop(pY, "Layout", "layout", layNames, "Cover layout.", function (i) { if (layHint) layHint.text = RG.LAYOUTS[i].desc; });
     layHint = hint(pY, (RG.LAYOUTS[s.layout] || RG.LAYOUTS[0]).desc);

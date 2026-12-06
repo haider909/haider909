@@ -270,18 +270,102 @@ function tRefit(doc, s) {
 /* =====================================================================
    SMART LAYOUT: artist + title + credit in one click
    ===================================================================== */
+var LAY_COLORS = { dark: "0A0A0A", paper: "F1EBDD" };
+var ROLE_NAME = { title: "TITLE", artist: "ARTIST", sub: "CREDIT", extra: "EXTRA" };
+function layColor(s, c, role) {
+    c = c || (role == "title" ? "main" : "other");
+    if (c == "main") return s.color;
+    if (c == "other") return s.color2;
+    if (c == "accent") return s.layAccent || "E8282B";
+    return LAY_COLORS[c] || c;
+}
+/* layer-effect stroke via Action Manager (outside, solid color) */
+function strokeFX(l, w, hexc) {
+    var st = new ActionDescriptor();
+    st.putBoolean(cTID("enab"), true);
+    st.putEnumerated(cTID("Styl"), cTID("FStl"), cTID("OutF"));
+    st.putEnumerated(cTID("PntT"), cTID("FrFl"), cTID("SClr"));
+    st.putEnumerated(cTID("Md  "), cTID("BlnM"), cTID("Nrml"));
+    st.putUnitDouble(cTID("Opct"), cTID("#Prc"), 100);
+    st.putUnitDouble(cTID("Sz  "), cTID("#Pxl"), Math.max(1, Math.round(w)));
+    st.putObject(cTID("Clr "), cTID("RGBC"), rgbDesc(hexToRgb(hexc)));
+    var fx = new ActionDescriptor();
+    fx.putUnitDouble(cTID("Scl "), cTID("#Prc"), 100);
+    fx.putObject(cTID("FrFX"), cTID("FrFX"), st);
+    var d = new ActionDescriptor();
+    var r = new ActionReference();
+    r.putProperty(cTID("Prpr"), cTID("Lefx"));
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    d.putObject(cTID("T   "), cTID("Lefx"), fx);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+function outlineLayer(doc, l, w, hexc) {
+    var list = [];
+    if (l.typename == "LayerSet") { for (var i = 0; i < l.artLayers.length; i++) list.push(l.artLayers[i]); }
+    else list.push(l);
+    for (var j = 0; j < list.length; j++) {
+        doc.activeLayer = list[j];
+        strokeFX(list[j], w * SF(doc), hexc);
+        list[j].fillOpacity = 0;
+    }
+}
+function rectSel(doc, bx) { doc.selection.select([[bx.l, bx.t], [bx.r, bx.t], [bx.r, bx.b], [bx.l, bx.b]]); }
+function layRect(doc, bx, hexc, op, name) {
+    var l = newLayer(doc, name);
+    rectSel(doc, bx);
+    doc.selection.fill(hexColor(hexc));
+    doc.selection.deselect();
+    l.opacity = op == null ? 100 : op;
+    return l;
+}
+function layFrame(doc, bx, w, hexc, name) {
+    var l = newLayer(doc, name);
+    var k = Math.max(1, w * SF(doc));
+    rectSel(doc, box(bx.l + k / 2, bx.t + k / 2, bx.r - k / 2, bx.b - k / 2));
+    doc.selection.stroke(hexColor(hexc), Math.round(k), StrokeLocation.CENTER, ColorBlendMode.NORMAL, 100, false);
+    doc.selection.deselect();
+    return l;
+}
+function layText(doc, s, it, txt, bx, name, outline) {
+    var st = styleFrom(s, it.role == "title" ? "title" : "other");
+    st.color = layColor(s, it.color, it.role);
+    var o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
+    var l = setText(doc, txt, bx, o, st, name);
+    if (it.flip) l.resize(100, -100, AnchorPosition.MIDDLECENTER);
+    if (outline) outlineLayer(doc, l, outline, st.color);
+    if (it.op != null) l.opacity = it.op;
+    if (!it.tape) return [l];
+    var b = lb(l), px = b.h * 0.32, py = b.h * 0.2;
+    var tape = layRect(doc, box(b.l - px, b.t - py, b.r + px, b.b + py), layColor(s, it.tape), null, "TAPE // " + it.tape);
+    tape.move(l, ElementPlacement.PLACEAFTER);
+    return [tape, l];
+}
+function pushAll(a, b) { for (var i = 0; i < b.length; i++) a.push(b[i]); }
 function tLayout(doc, s) {
     var lay = RG.LAYOUTS[s.layout] || RG.LAYOUTS[0];
-    var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub };
+    var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
     var made = [];
     for (var i = 0; i < lay.items.length; i++) {
         var it = lay.items[i];
+        var bx = fracBox(doc, it.box);
+        if (it.shape == "rect") { made.push(layRect(doc, bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
+        if (it.shape == "frame") { made.push(layFrame(doc, bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
         var t = texts[it.role];
         if (!splitLines(t).length) continue;
-        var o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
-        var nm = (it.role == "title" ? "TITLE" : (it.role == "artist" ? "ARTIST" : "CREDIT")) + " // " + splitLines(t).join(" ").substr(0, 24);
-        made.push(setText(doc, t, fracBox(doc, it.box), o, styleFrom(s, it.role == "title" ? "title" : "other"), nm));
+        if (it.line) t = splitLines(t).join(" ");
+        var nm = ROLE_NAME[it.role] + " // " + splitLines(t).join(" ").substr(0, 24);
+        if (it.repeat) {
+            var n = it.repeat, rh = bx.h / n, pad = rh * 0.04;
+            for (var k = 0; k < n; k++) {
+                var rb = box(bx.l, bx.t + k * rh + pad, bx.r, bx.t + (k + 1) * rh - pad);
+                var solid = (k == it.solid);
+                pushAll(made, layText(doc, s, it, t, rb, nm + (solid ? "" : " (outline " + (k + 1) + ")"), solid ? 0 : it.outline));
+            }
+            continue;
+        }
+        pushAll(made, layText(doc, s, it, t, bx, nm, it.outline || 0));
     }
     var g = groupOf(doc, made, "LAYOUT // " + lay.name);
     keepUnderFinish(doc, g);

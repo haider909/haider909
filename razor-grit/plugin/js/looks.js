@@ -18,6 +18,7 @@
     fitGap: 3, fitVertical: false, fitLive: true,
     // LAYOUT
     layout: "classic", layArtist: "HAIDER RAZA", layTitle: "NIGHT\nDRIVE", laySub: "PROD. HAIDER RAZA",
+    layExtra: "VOL. 01 / 2026", layAccent: "E8282B",
     erosion: 40, rough: 30, texture: 25,
     glowColor: "FF2A2A", glowRad: 30,
     styStroke: true, styStrokeW: 4, styStrokeC: "000000",
