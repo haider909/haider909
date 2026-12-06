@@ -1,0 +1,40 @@
+RAZOR GRIT 2.1 - for Photoshop 2023, 2024, 2025 and 2026 (Windows and Mac)
+by Haider Raza
+
+Close Photoshop first. Use whichever method works; you only need one.
+
+METHOD 1 - double-click (easiest)
+  Double-click RazorGrit-2.1.0.ccx. Creative Cloud asks "Install Razor Grit?"
+  Click Install. (If it warns it's not from the Adobe Marketplace, click OK.)
+  If nothing happens: right-click the .ccx > Open with > Creative Cloud.
+
+METHOD 2 - installer script (if double-click does nothing)
+  Windows: double-click "Install Razor Grit 2023-2026 (Windows).bat"
+           If SmartScreen warns you: More info > Run anyway.
+  Mac:     right-click "Install Razor Grit 2023-2026 (Mac).command" > Open > Open
+  It runs Adobe's own plugin installer directly. If that isn't available, it
+  copies the plugin into Photoshop's Plug-ins folder instead. That step needs
+  admin rights: on Windows right-click the .bat > Run as administrator;
+  on Mac it asks for your password.
+
+METHOD 3 - copy it yourself (no Creative Cloud needed)
+  Copy the folder "RazorGrit plugin folder" into Photoshop's Plug-ins folder
+  and rename it to RazorGrit:
+    Windows: C:\Program Files\Adobe\Adobe Photoshop 2026\Plug-ins\RazorGrit
+    Mac:     /Applications/Adobe Photoshop 2026/Plug-ins/RazorGrit
+  (Use your own version's folder: 2023, 2024, 2025 or 2026.)
+
+METHOD 4 - UXP Developer Tool (always works, but reload after each restart)
+  1. Photoshop: Edit > Preferences > Plugins > tick "Enable Developer Mode",
+     then restart Photoshop.
+  2. Install "UXP Developer Tools" from the Creative Cloud app (free).
+  3. In it: Add Plugin > pick manifest.json inside "RazorGrit plugin folder".
+  4. Click ... > Load. The panel appears in Photoshop.
+
+OPEN IT
+  Photoshop: Plugins > Razor Grit. Drag the panel tab next to Layers to dock it.
+
+REMOVE
+  Methods 1-2: Creative Cloud app > Plugins (Manage plugins) > Razor Grit > Uninstall.
+  Method 3:    delete the RazorGrit folder from Photoshop's Plug-ins folder.
+  Method 4:    UXP Developer Tool > ... > Unload / Remove.

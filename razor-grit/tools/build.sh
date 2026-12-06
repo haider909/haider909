@@ -20,3 +20,4 @@ if command -v makensis >/dev/null; then
 else
   echo "makensis not found: skipped the Windows setup wizard"
 fi
+bash tools/package_uxp.sh

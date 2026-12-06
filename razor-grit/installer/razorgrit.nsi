@@ -112,8 +112,18 @@ SectionEnd
 Section /o "Photoshop 2023+ plugin  (opens in Creative Cloud)" SecUXP
   SetOutPath "$INSTDIR"
   File "${DIST}\RazorGrit-2.1.0.ccx"
-  DetailPrint "Handing the plugin to Creative Cloud to install..."
-  ExecShell "open" "$INSTDIR\RazorGrit-2.1.0.ccx"
+  ; Adobe's own plugin installer first (no clicks needed), else hand the .ccx to Creative Cloud
+  StrCpy $0 "$COMMONFILES64\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe"
+  StrCpy $1 "1"
+  ${If} ${FileExists} "$0"
+    DetailPrint "Installing the plugin with Adobe's plugin installer..."
+    nsExec::ExecToLog '"$0" /install "$INSTDIR\RazorGrit-2.1.0.ccx"'
+    Pop $1
+  ${EndIf}
+  ${If} $1 != "0"
+    DetailPrint "Handing the plugin to Creative Cloud to install..."
+    ExecShell "open" "$INSTDIR\RazorGrit-2.1.0.ccx"
+  ${EndIf}
 SectionEnd
 
 ; ---------- find Photoshop (registry keys like 130.0 = Photoshop 2019) ----------
