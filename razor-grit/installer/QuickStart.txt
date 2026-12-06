@@ -1,0 +1,37 @@
+RAZOR GRIT 2.1 - Quick Start
+by Haider Raza
+
+OPEN THE PANEL (Photoshop 2015.5 to 2022, including 2019)
+  1. Open Photoshop.
+  2. Window > Extensions > Razor Grit
+  3. Drag the panel's tab next to Layers / Properties to dock it.
+
+FIRST COVER IN 1 MINUTE
+  1. Open your photo (a Smart Object is fine) and select its layer.
+  2. TYPE > Smart Layout: type artist, title and credit, click "Behind Head".
+     The subject is cut out automatically and the title goes behind it.
+     Drag "Type size" and "Title texture" to taste.
+  3. LOOKS or GRADE: click one. Each click replaces the last one.
+     Use < > or TOUR to flick through them.
+  4. EXPORT > Export cover.
+
+CLASSIC SCRIPT (if you ticked it)
+  Photoshop: File > Scripts > Browse... and pick RazorGrit-Classic-2.1.jsx
+  from this folder, or use Start menu > Razor Grit > Razor Grit Classic.
+
+PHOTOSHOP 2023 OR NEWER (if you ticked it)
+  Creative Cloud opens and asks to install the plugin. Then in Photoshop:
+  Plugins > Razor Grit.
+
+IF THE PANEL IS MISSING OR BLANK
+  - Restart the computer once. Photoshop reads the panel setting at startup.
+  - Check the folder exists: %APPDATA%\Adobe\CEP\extensions\RazorGrit
+
+IF PHOTOSHOP WON'T START
+  Uninstall Razor Grit (Settings > Apps > Razor Grit > Uninstall) and start
+  Photoshop again. If it still won't start, the cause is elsewhere: hold
+  Ctrl+Alt+Shift while starting Photoshop to reset its preferences.
+
+REMOVE
+  Windows Settings > Apps > Installed apps > Razor Grit > Uninstall.
+  It removes everything Setup added.

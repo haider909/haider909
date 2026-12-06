@@ -43,6 +43,9 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 
 ### Photoshop 2019: install the docked panel (recommended)
 The same panel as the 2023+ plugin (LOOKS, TYPE, MOTION, FINISH, GRADE, EXPORT tabs), running on the Classic engine.
+**Windows, easiest:** run **`RazorGrit-Setup-2.1.0.exe`**. The wizard finds your Photoshop versions, ticks the right parts (panel for 2015.5–2022, `.ccx` for 2023+, optional Classic script), waits for Photoshop to be closed and installs for your user only (no admin rights). Remove it from **Settings › Apps › Razor Grit**; the uninstaller removes everything it added. Built by `tools/build.sh` from `installer/razorgrit.nsi` (needs `makensis`).
+
+Or by hand:
 1. **Unzip** `RazorGrit-Panel-2.1.zip`, then **quit Photoshop**.
 2. **Windows:** double-click **`Install Razor Grit (Windows).bat`**. If SmartScreen appears, click *More info › Run anyway*.
    **Mac:** right-click **`Install Razor Grit (Mac).command`**, choose **Open**, then **Open** again.

@@ -12,3 +12,11 @@ node tools/build_cep.js
 node tools/smoke_cep.js | tail -1
 (cd plugin && zip -qr "../$OUT" . -x '.*')
 echo "Built $OUT"
+
+# Windows setup wizard (needs makensis: apt-get install nsis)
+if command -v makensis >/dev/null; then
+  python3 tools/make_installer_art.py
+  (cd installer && makensis -V2 -WX razorgrit.nsi) && echo "Built dist/RazorGrit-Setup-2.1.0.exe"
+else
+  echo "makensis not found: skipped the Windows setup wizard"
+fi
