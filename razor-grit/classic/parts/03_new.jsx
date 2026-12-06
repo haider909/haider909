@@ -357,12 +357,36 @@ function anchorBox(doc, T, an) {
     var l = /l$/.test(an.pos) ? T.l : (/r$/.test(an.pos) ? T.r - w : T.l + (T.w - w) / 2);
     return box(l, top, l + w, top + h);
 }
+/* Type size: shrink a text box toward the side it is aligned to */
+function scaleBox(bx, it, k) {
+    if (k >= 0.999) return bx;
+    var w = bx.w * k, h = bx.h * k;
+    var l = it.align == "left" ? bx.l : (it.align == "right" ? bx.r - w : bx.l + (bx.w - w) / 2);
+    var t = it.valign == "top" ? bx.t : (it.valign == "bottom" ? bx.b - h : bx.t + (bx.h - h) / 2);
+    return box(l, t, l + w, t + h);
+}
+function isPhoto(l) {
+    return l && l.typename == "ArtLayer" && l.kind != LayerKind.TEXT && l.visible && !/^(LAYOUT|TITLE|ARTIST|CREDIT|EXTRA|SHAPE|SUBJECT|old subject|RAZOR)/.test(l.name);
+}
+/* the selected layer if it is a photo, else the top-most photo-like layer */
+function pickPhoto(doc) {
+    if (isPhoto(doc.activeLayer)) return doc.activeLayer;
+    for (var i = 0; i < doc.layers.length; i++) if (isPhoto(doc.layers[i])) return doc.layers[i];
+    return null;
+}
+function layHasBehind(lay) { for (var i = 0; i < lay.items.length; i++) if (lay.items[i].behind) return true; return false; }
 function tLayout(doc, s) {
     var lay = RG.LAYOUTS[s.layout] || RG.LAYOUTS[0];
+    var k = clamp((Number(s.layScale) || 80) / 100, 0.4, 1.3);
     var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
     if (s.layReplace !== false) removeNamed(doc, /^LAYOUT \/\//);
     var subject = s.layBehind !== false ? findSubject(doc) : null;
+    /* remove background: cut the subject out first so the title never covers it */
+    if (!subject && s.layBehind !== false && s.layCutout !== false && layHasBehind(lay)) {
+        var photo = pickPhoto(doc);
+        if (photo) { try { doc.activeLayer = photo; fSubject(doc, s); subject = findSubject(doc); } catch (e) {} }
+    }
     var front = [], back = [], T = null;
     for (var i = 0; i < lay.items.length; i++) {
         var it = lay.items[i];
@@ -370,10 +394,13 @@ function tLayout(doc, s) {
         var bx;
         if (it.anchor) {
             if (!T) continue;
-            var ab = anchorBox(doc, T, it.anchor);
+            var an = it.anchor;
+            if (!it.shape) an = withStyle(an, { h: (an.h || 0.09) * k, w: (an.w || 0.62) * k });
+            var ab = anchorBox(doc, T, an);
             bx = ab;
             it = withStyle(it, { align: /l$/.test(it.anchor.pos) ? "left" : (/r$/.test(it.anchor.pos) ? "right" : "center"), valign: /^t/.test(it.anchor.pos) ? "bottom" : "top" });
         } else bx = fracBox(doc, it.box);
+        if (!it.shape && !it.anchor) bx = scaleBox(bx, it, k);
         if (it.shape == "rect") { dest.push(layRect(doc, bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
         if (it.shape == "frame") { dest.push(layFrame(doc, bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
         var t = texts[it.role];

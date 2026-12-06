@@ -472,6 +472,8 @@
       { label: "▶", cls: "nav", tip: "Next layout (replaces the current one).", fn: () => { const i = RG.LAYOUTS.findIndex((x) => x.id === S.layout); S.layout = RG.LAYOUTS[(i + 1) % RG.LAYOUTS.length].id; save(); renderLayouts(); if (meets("doc")) buildCurrent(); } }
     ]);
     nav.className += " navrow"; }
+  slider(b, "Type size", "layScale", 50, 120, "How big the title and credits are set (100 = edge to edge). Updates the layout live.", 1, () => liveRerun("layout", () => { RG.replaceNext = true; return buildCurrent(); }));
+  check(b, "Remove background (cut out subject)", "layCutout", "For BEHIND layouts with no SUBJECT layer yet: select your photo and the layout runs Select Subject first, so the title sits behind the person and never covers them.");
   slider(b, "Title texture", "layGrit", 0, 100, "Worn-print texture on the title (a layer mask; the text stays editable). Updates the layout live.", 1, () => liveRerun("layout", () => { RG.replaceNext = true; return buildCurrent(); }));
   { const b2 = more(b, "EXTRA LABEL · ACCENT · OPTIONS");
     text(b2, "Extra", "layExtra", "Small label some layouts use, e.g. VOL. 01 / 2026, a catalog number or a record label. Leave it empty to skip.");

@@ -254,17 +254,17 @@
   RG.LAYOUTS = [
     { id: "behind", name: "Behind Head", tag: "SIGNATURE", desc: "Haider's go-to: a tall, worn title set behind the subject's head, artist and producer pinned to its top corners.", items: [
       { role: "title", box: [0.2, 0.1, 0.8, 0.47], mode: "fill", behind: true, grit: 40 },
-      { role: "artist", anchor: { pos: "tl", h: 0.055, w: 0.42, gap: 0.03 }, mode: "fit", tracking: 120 },
-      { role: "sub", anchor: { pos: "tr", h: 0.055, w: 0.42, gap: 0.03 }, mode: "fit", tracking: 120 },
+      { role: "artist", anchor: { pos: "tl", h: 0.045, w: 0.32, gap: 0.03 }, mode: "fit", tracking: 120 },
+      { role: "sub", anchor: { pos: "tr", h: 0.045, w: 0.32, gap: 0.03 }, mode: "fit", tracking: 120 },
       { role: "extra", box: [0.05, 0.925, 0.4, 0.955], mode: "fit", align: "left", valign: "bottom" } ] },
     { id: "bigbehind", name: "Big Behind", tag: "RAP / DRILL", desc: "A huge stacked title fills the top half behind the subject, labels pinned to its corners.", items: [
       { role: "title", box: [0.05, 0.08, 0.95, 0.56], mode: "stack", behind: true, grit: 30 },
-      { role: "artist", anchor: { pos: "tl", h: 0.05, w: 0.4, gap: 0.03 }, mode: "fit", tracking: 120 },
-      { role: "sub", anchor: { pos: "tr", h: 0.05, w: 0.4, gap: 0.03 }, mode: "fit", tracking: 120 } ] },
+      { role: "artist", anchor: { pos: "tl", h: 0.04, w: 0.3, gap: 0.03 }, mode: "fit", tracking: 120 },
+      { role: "sub", anchor: { pos: "tr", h: 0.04, w: 0.3, gap: 0.03 }, mode: "fit", tracking: 120 } ] },
     { id: "bottom", name: "Stretch Bottom", tag: "TRAP / PHONK", desc: "The title stretched across the bottom over the subject, worn texture, labels on its top corners.", items: [
       { role: "title", box: [0.03, 0.72, 0.97, 0.965], mode: "fill", line: true, grit: 35 },
-      { role: "artist", anchor: { pos: "tl", h: 0.15, w: 0.45, gap: 0.08 }, mode: "fit" },
-      { role: "sub", anchor: { pos: "tr", h: 0.15, w: 0.45, gap: 0.08 }, mode: "fit" },
+      { role: "artist", anchor: { pos: "tl", h: 0.1, w: 0.32, gap: 0.08 }, mode: "fit" },
+      { role: "sub", anchor: { pos: "tr", h: 0.1, w: 0.32, gap: 0.08 }, mode: "fit" },
       { role: "extra", box: [0.3, 0.045, 0.7, 0.075], mode: "fit" } ] },
     { id: "wall", name: "Repeat Wall", tag: "RAGE / HYPERPOP", desc: "The title repeated edge to edge in hollow outline behind the subject, one row solid, the artist on an accent strip.", items: [
       { role: "title", box: [0.03, 0.03, 0.97, 0.9], mode: "fill", line: true, repeat: 7, solid: 3, outline: 4, behind: true },
@@ -416,12 +416,27 @@
     return null;
   }
 
+  /* Type size: shrink a text box toward the side it is aligned to */
+  function scaleBox(bx, it, k) {
+    if (k >= 0.999) return bx;
+    const w = bx.w * k, h = bx.h * k;
+    const l = it.align === "left" ? bx.l : it.align === "right" ? bx.r - w : bx.l + (bx.w - w) / 2;
+    const t = it.valign === "top" ? bx.t : it.valign === "bottom" ? bx.b - h : bx.t + (bx.h - h) / 2;
+    return box(l, t, l + w, t + h);
+  }
   async function buildLayout(s) {
     const lay = RG.LAYOUTS.find((x) => x.id === s.layout) || RG.LAYOUTS[0];
+    const k = Math.max(0.4, Math.min(1.3, (Number(s.layScale) || 80) / 100));
     const texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
     if (s.layReplace !== false) for (const l of P.doc().layers.slice()) if (/^LAYOUT \/\//.test(l.name)) await P.soft(() => l.delete());
-    const subject = s.layBehind !== false ? findSubject() : null;
+    let subject = s.layBehind !== false ? findSubject() : null;
+    /* remove background: cut the subject out first so the title never covers it */
+    if (!subject && s.layBehind !== false && s.layCutout !== false && lay.items.some((x) => x.behind)) {
+      const isPhoto = (l) => l && !P.isGroup(l) && !P.isText(l) && l.visible !== false && !/^(LAYOUT|TITLE|ARTIST|CREDIT|EXTRA|SHAPE|SUBJECT|old subject|RAZOR)/.test(l.name);
+      const photo = isPhoto(P.active()) ? P.active() : P.doc().layers.find(isPhoto);
+      if (photo) { try { await P.selectLayer(photo); await RG.fx.subject(s); subject = findSubject(); } catch (e) {} }
+    }
     const front = [], back = [];
     let T = null;
     for (let it of lay.items) {
@@ -429,9 +444,11 @@
       let bx;
       if (it.anchor) {
         if (!T) continue;
-        bx = anchorBox(T, it.anchor);
+        const an = it.shape ? it.anchor : Object.assign({}, it.anchor, { h: (it.anchor.h || 0.09) * k, w: (it.anchor.w || 0.62) * k });
+        bx = anchorBox(T, an);
         it = Object.assign({}, it, { align: /l$/.test(it.anchor.pos) ? "left" : /r$/.test(it.anchor.pos) ? "right" : "center", valign: /^t/.test(it.anchor.pos) ? "bottom" : "top" });
       } else bx = fracBox(it.box);
+      if (!it.shape && !it.anchor) bx = scaleBox(bx, it, k);
       if (it.shape === "rect") { dest.push(await layRect(bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
       if (it.shape === "frame") { dest.push(await layFrame(bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
       let t = texts[it.role];

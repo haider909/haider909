@@ -124,6 +124,9 @@ function showUI() {
     drop(pY, "Layout", "layout", layNames, "Cover layout.", function (i) { if (layHint) layHint.text = RG.LAYOUTS[i].desc; });
     layHint = hint(pY, (RG.LAYOUTS[s.layout] || RG.LAYOUTS[0]).desc);
     layHint.preferredSize = [300, 30];
+    slider(pY, "Type size", "layScale", 50, 120, "How big title and credits are set (100 = edge to edge).");
+    slider(pY, "Title texture", "layGrit", 0, 100, "Worn-print texture on the title.");
+    check(pY, "Remove background (cut out subject first)", "layCutout", "Select your photo before building: BEHIND layouts run Select Subject so the title never covers the subject.");
     button(pY, "BUILD LAYOUT", "layout", "Set artist, title and credit into the layout, auto-fitted.");
     var pT = panel(a2, "03  FONTS & COLOR");
     textField(pT, "Title font", "font", 16, "PostScript name: Impact, Arial-Black, BebasNeue-Regular, Futura-Bold...");

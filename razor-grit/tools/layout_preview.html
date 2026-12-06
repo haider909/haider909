@@ -165,9 +165,14 @@ function render(L, i) {
     let bx;
     if (it.anchor) {
       if (!T) continue;
-      bx = anchorBox(T, it.anchor);
+      const k = (S.layScale || 80) / 100;
+      bx = anchorBox(T, it.shape ? it.anchor : Object.assign({}, it.anchor, { h: (it.anchor.h || 0.09) * k, w: (it.anchor.w || 0.62) * k }));
       it = Object.assign({}, it, { align: /l$/.test(it.anchor.pos) ? "left" : /r$/.test(it.anchor.pos) ? "right" : "center", valign: /^t/.test(it.anchor.pos) ? "bottom" : "top" });
     } else bx = B(it.box);
+    if (!it.shape && !it.anchor) { const k = (S.layScale || 80) / 100, w = bx.w * k, h = bx.h * k;
+      const l = it.align === "left" ? bx.l : it.align === "right" ? bx.r - w : bx.l + (bx.w - w) / 2;
+      const t = it.valign === "top" ? bx.t : it.valign === "bottom" ? bx.b - h : bx.t + (bx.h - h) / 2;
+      bx = { l, t, r: l + w, b: t + h, w, h }; }
     if (it.shape === "rect") { dctx.globalAlpha = it.op == null ? 1 : it.op / 100; dctx.fillStyle = col(it.color || "accent"); dctx.fillRect(bx.l, bx.t, bx.w, bx.h); dctx.globalAlpha = 1; continue; }
     if (it.shape === "frame") { const k = (it.w || 8) * SF; dctx.strokeStyle = col(it.color); dctx.lineWidth = k; dctx.strokeRect(bx.l + k / 2, bx.t + k / 2, bx.w - k, bx.h - k); continue; }
     let t = texts[it.role];

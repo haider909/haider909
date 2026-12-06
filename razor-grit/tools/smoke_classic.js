@@ -54,6 +54,11 @@ seq("subject + behind layout", [["subject"], ["layout", { layout: 0 }]], true);
   const iS = names.indexOf("SUBJECT // cutout"), iB = names.findIndex((n) => /behind subject/.test(n));
   const ok = iS >= 0 && iB === iS + 1;
   console.log("behind subject:", ok ? "OK" : "WRONG", names); if (!ok) fails++; }
+seq("layout removes background", [["layout", { layout: 0, layCutout: true }]], true);
+{ const names = exp.doc.children.map((c) => c.name);
+  const iS = names.indexOf("SUBJECT // cutout"), iB = names.findIndex((n) => /behind subject/.test(n));
+  const ok = iS >= 0 && iB === iS + 1;
+  console.log("auto cutout:", ok ? "OK" : "WRONG", names); if (!ok) fails++; }
 
 // UI construction (every control builder runs once)
 try { vm.runInContext("RG.s = cloneDefaults(); showUI();", ctx); console.log("UI build: OK"); }
