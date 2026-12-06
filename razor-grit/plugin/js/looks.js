@@ -163,7 +163,7 @@
     { id: "rage-static", name: "Rage Static", genre: "Phonk / Rage", sw: ["280050", "FF0096", "AAFF00"],
       desc: "Acid colors, strong chromatic split, VHS streaks and color grain. Loud on purpose.",
       set: { grade: "Acid Rave", gradeInt: 70, ca: 12, vhsOp: 35, grainColor: true, grainAmt: 22 },
-      steps: ["grade", "chroma", "vhs", "grain"], type: ["rgbSplit", "slice"] },
+      steps: ["grade", "chroma", "vhs", "grain"], type: ["slice", "rgbSplit"] },
     { id: "phonk-drift", name: "Phonk Drift", genre: "Phonk / Rage", sw: ["140028", "8C28C8", "FF1E78"],
       desc: "Purple haze, magenta light leak, tape lines and a grimy texture.",
       set: { grade: "Purple Haze", leakStyle: "magenta", leakCorner: "random", leakOp: 50, vhsOp: 25, texOp: 40, grainAmt: 24 },

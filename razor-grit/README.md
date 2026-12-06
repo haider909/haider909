@@ -30,7 +30,30 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 
 ---
 
-## Install
+## Which file do I use?
+| Your Photoshop | File | How it opens |
+|---|---|---|
+| **2023 (v24) or newer** | `dist/RazorGrit-2.1.0.ccx` | Docked panel: **Plugins › Razor Grit** |
+| **CC 2015.5 to 2022, including 2019** | `dist/RazorGrit-Classic-2.1.jsx` | Dialog: **File › Scripts › Razor Grit Classic** |
+| CS6 / CC | `legacy/RazorGrit.jsx` (v1) | **File › Scripts** |
+
+### Photoshop 2019: install the Classic script
+1. **Quit Photoshop.**
+2. Copy `RazorGrit-Classic-2.1.jsx` into the Scripts folder:
+   - **Windows:** `C:\Program Files\Adobe\Adobe Photoshop CC 2019\Presets\Scripts\`
+     (Windows asks for admin permission. Click **Continue**.)
+   - **Mac:** `/Applications/Adobe Photoshop CC 2019/Presets/Scripts/`
+3. Start Photoshop and **open your cover**. The script needs an open RGB document.
+4. Go to **File › Scripts › Razor Grit Classic - by Haider Raza**.
+5. Optional one-key launch: **Edit › Keyboard Shortcuts › Application Menus › File › Scripts**, then give *Razor Grit Classic* a key such as `F9`.
+
+To try it without installing, open **File › Scripts › Browse…** and pick the `.jsx`.
+
+**How the Classic version works:** it opens as a dialog. Set the sliders and click a button. The dialog closes, the effect runs as **one undo step**, and the dialog opens again with your settings kept. Click **Done** to close it. Hover over any control for help.
+
+**What's in Classic 2.1:** everything except live re-fit, the dockable panel, saving your own looks, Smart Filter grain and placing texture files. Those need the newer plugin system in Photoshop 2023 or later. Everything else is included: Auto-Fit (stack, fit, stretch, marquee selection), **Re-Fit Selected**, Smart Layout, all 22 looks, 18 grades, grunge, neon, echo, smear, warp, RGB split, slice, zoom, grain, glow, halation, clarity, chroma, vignette, leaks, dust, VHS, texture, RAZOR FINISH and export.
+
+## Install (Photoshop 2023 or newer)
 
 **Requires Photoshop 2023 (v24) or newer.** For older versions, use the classic script in [`legacy/`](legacy/RazorGrit.jsx).
 
@@ -97,7 +120,9 @@ razor-grit/
 │       ├── autofit.js      auto-fit type engine, smart layouts, live re-fit
 │       └── ui.js           panel UI, saved settings, user looks
 ├── dist/RazorGrit-2.1.0.ccx
-├── legacy/RazorGrit.jsx    v1 ScriptUI version for Photoshop CS6–2022
+├── dist/RazorGrit-Classic-2.1.jsx  Classic build for Photoshop CC 2015.5–2022 (incl. 2019)
+├── classic/parts/          Classic source (data is pulled from plugin/js by tools/build_classic.js)
+├── legacy/RazorGrit.jsx    v1 ScriptUI version for Photoshop CS6
 ├── tools/                  build.sh, smoke.js (mocked test run), preview.html + shots.js, make_icons.py, make_assets.py
 └── docs/                   panel screenshots
 ```

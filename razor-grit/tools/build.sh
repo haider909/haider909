@@ -6,5 +6,7 @@ VERSION=$(python3 -c "import json;print(json.load(open('plugin/manifest.json'))[
 OUT="dist/RazorGrit-${VERSION}.ccx"
 mkdir -p dist && rm -f "$OUT"
 node tools/smoke.js
+node tools/build_classic.js
+node tools/smoke_classic.js | tail -1
 (cd plugin && zip -qr "../$OUT" . -x '.*')
 echo "Built $OUT"
