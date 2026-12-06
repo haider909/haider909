@@ -13,47 +13,13 @@
      TYPE
      =================================================================== */
   async function createType(s) {
-    const d = P.doc();
-    const txt = String(s.text || "TITLE").replace(/\|/g, "\r");
-    const res = Number(d.resolution) || 72;
-    const pt = (s.size * 72) / res; // UI size is in pixels
-    const vPct = 50 + ((s.size * 0.35) / P.H()) * 100;
-    await P.bp({
-      _obj: "make",
-      _target: [{ _ref: "textLayer" }],
-      using: {
-        _obj: "textLayer",
-        textKey: txt,
-        textClickPoint: { _obj: "paint", horizontal: P.pct(50), vertical: P.pct(clamp(vPct, 0, 100)) },
-        antiAlias: { _enum: "antiAliasType", _value: "antiAliasSharp" },
-        textStyleRange: [
-          {
-            _obj: "textStyleRange",
-            from: 0,
-            to: txt.length,
-            textStyle: {
-              _obj: "textStyle",
-              fontPostScriptName: s.font || "Impact",
-              size: { _unit: "pointsUnit", _value: pt },
-              tracking: Math.round(s.tracking),
-              autoLeading: true,
-              fontCaps: { _enum: "fontCaps", _value: s.caps ? "allCaps" : "normal" },
-              color: P.rgb(hex(s.color))
-            }
-          }
-        ],
-        paragraphStyleRange: [
-          {
-            _obj: "paragraphStyleRange",
-            from: 0,
-            to: txt.length,
-            paragraphStyle: { _obj: "paragraphStyle", align: { _enum: "alignmentType", _value: "center" } }
-          }
-        ]
-      }
+    const lines = RG.fit.splitLines(s.text);
+    const l = await RG.fit.makeText(lines.join("\r") || "TITLE", {
+      font: s.font, sizePx: s.size, color: s.color, tracking: s.tracking, caps: s.caps, leading: 1.1,
+      name: "TYPE // " + lines.join(" ").slice(0, 28)
     });
-    const l = P.active();
-    l.name = "TYPE // " + String(s.text).replace(/\|/g, " ").slice(0, 28);
+    const b = RG.fit.lb(l);
+    await l.translate(P.W() / 2 - (b.l + b.r) / 2, P.H() / 2 - (b.t + b.b) / 2);
     const fin = P.findFinish();
     if (fin) await P.moveAfter(l, fin);
     await P.selectLayer(l);

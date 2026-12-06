@@ -1,21 +1,46 @@
 <!DOCTYPE html>
-<!-- Browser preview of the Razor Grit panel with Photoshop mocked (UI check only). -->
-<html><head><meta charset="utf-8"><link rel="stylesheet" href="../plugin/styles.css">
-<script>
-window.require = function (m) {
-  if (m === "photoshop") return {
-    app: { activeDocument: null }, core: { executeAsModal: async (f) => f({ hostControl: {} }) },
-    action: { batchPlay: async () => [] }, constants: { LayerKind: {}, ElementPlacement: {}, BlendMode: {} }
+<!-- Generated from plugin/index.html for browser preview (tools/shots.js). -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <base href="../plugin/">
+  <script>
+  /* Browser preview only: a fake Photoshop so the panel renders outside Photoshop. */
+  window.require = function (m) {
+    const layer = { id: 7, name: "AUTO-FIT // NIGHT DRIVE", kind: "text", isBackgroundLayer: false };
+    if (m === "photoshop") return {
+      app: { activeDocument: { activeLayers: [layer], layers: [layer] } },
+      core: { executeAsModal: async (f) => f({ hostControl: {} }) },
+      action: { batchPlay: async () => [], addNotificationListener: () => {} },
+      constants: { LayerKind: { TEXT: "text", GROUP: "group", SMARTOBJECT: "smartObject" }, ElementPlacement: {}, BlendMode: {} }
+    };
+    if (m === "uxp") return { storage: { localFileSystem: {} } };
   };
-  if (m === "uxp") return { storage: { localFileSystem: {} } };
-};
-</script></head>
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<div id="app">
-  <header class="hdr"><div class="brand"><span class="logo">RAZOR<span class="slash">/</span>GRIT</span><span class="ver" id="ver">v2.0</span></div><div class="by">by HAIDER RAZA</div></header>
-  <nav class="tabs" id="tabs"></nav><main class="body" id="body"></main>
-  <footer class="status" id="status">Ready. Every effect is one undo step.</footer>
-</div>
-<script src="../plugin/js/looks.js"></script><script src="../plugin/js/ps.js"></script>
-<script src="../plugin/js/effects.js"></script><script src="../plugin/js/ui.js"></script>
-</body></html>
+  <div id="app">
+    <header class="hdr">
+      <img class="logo" src="img/logo.png" alt="Razor Grit by Haider Raza">
+      <div class="hdr-r">
+        <div class="ibtn" id="undo" data-tip="Step back one history state (same as Ctrl/Cmd+Z).">UNDO</div>
+        <div class="ibtn" id="help" data-tip="Show or hide the explanation under every tool.">?</div>
+      </div>
+    </header>
+    <img class="torn" src="img/torn.png" alt="">
+    <div class="ctx" id="ctx"><span class="dot" id="ctxdot"></span><span id="ctxtxt">No document open</span><span class="ver" id="ver"></span></div>
+    <nav class="tabs" id="tabs"></nav>
+    <main class="body" id="body"></main>
+    <footer class="foot">
+      <div class="bar"><div class="bar-in" id="bar"></div></div>
+      <div class="tip" id="status">Hover any control to see what it does.</div>
+    </footer>
+  </div>
+  <script src="js/looks.js"></script>
+  <script src="js/ps.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/autofit.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

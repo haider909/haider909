@@ -1,5 +1,5 @@
 /* ======================================================================
-   RAZOR GRIT — panel UI
+   RAZOR GRIT — panel UI / UX
    (c) Haider Raza
    ====================================================================== */
 (function () {
@@ -7,6 +7,9 @@
   const RG = window.RG;
   const KEY = "razorgrit.settings.v2";
   const UKEY = "razorgrit.userLooks.v2";
+  const FKEY = "razorgrit.favs";
+  const HKEY = "razorgrit.help";
+  const CKEY = "razorgrit.closed";
 
   /* ---------- state ---------- */
   function load() {
@@ -18,44 +21,142 @@
     return s;
   }
   let S = load();
+  RG.getS = () => S;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-  const userLooks = () => { try { return JSON.parse(localStorage.getItem(UKEY) || "[]"); } catch (e) { return []; } };
-  const setUserLooks = (a) => localStorage.setItem(UKEY, JSON.stringify(a));
+  const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const userLooks = () => jget(UKEY, []);
+  const setUserLooks = (a) => jset(UKEY, a);
+  let favs = new Set(jget(FKEY, []));
+  let closed = new Set(jget(CKEY, []));
 
-  /* ---------- status ---------- */
-  const status = document.getElementById("status");
-  let tmr = null;
+  /* ---------- footer: tips, status, progress ---------- */
+  const tipEl = document.getElementById("status");
+  const bar = document.getElementById("bar");
+  const IDLE = "Hover any control to see what it does.";
+  let statusLock = 0;
+  function tip(t) { if (Date.now() < statusLock) return; tipEl.className = "tip"; tipEl.textContent = t || IDLE; }
   RG.toast = (msg, err) => {
-    status.textContent = msg;
-    status.className = "status " + (err ? "err" : "ok");
-    clearTimeout(tmr);
-    tmr = setTimeout(() => { status.className = "status"; status.textContent = "Ready. Every effect is one undo step."; }, err ? 9000 : 3500);
+    tipEl.textContent = msg;
+    tipEl.className = "tip " + (err ? "err" : "ok");
+    statusLock = Date.now() + (err ? 8000 : 2500);
   };
   RG.setBusy = (on, label) => {
-    document.getElementById("app").className = on ? "busy" : "";
-    if (on) { status.className = "status"; status.textContent = "Working: " + label + "…"; }
+    document.getElementById("app").className = on ? "busy" + helpCls() : helpCls().trim();
+    bar.style.width = on ? "35%" : "0";
+    if (on) { statusLock = 0; tipEl.className = "tip"; tipEl.textContent = "Working: " + label + "…"; }
   };
+  const oldProgress = RG.ps.progress;
+  RG.ps.progress = (v, label) => { bar.style.width = Math.round(15 + v * 85) + "%"; oldProgress(v, label); };
   document.getElementById("ver").textContent = "v" + RG.VERSION;
+  function hover(node, text) {
+    if (!text) return;
+    node.addEventListener("mouseenter", () => tip(text));
+    node.addEventListener("mouseleave", () => tip(IDLE));
+  }
+  Array.from(document.querySelectorAll("[data-tip]")).forEach((n) => hover(n, n.getAttribute("data-tip")));
 
-  /* ---------- tiny DOM helpers ---------- */
+  /* ---------- help toggle ---------- */
+  let helpOn = localStorage.getItem(HKEY) !== "0";
+  const helpCls = () => (helpOn ? "" : " helpoff");
+  const helpBtn = document.getElementById("help");
+  function applyHelp() {
+    document.getElementById("app").className = helpCls().trim();
+    helpBtn.className = "ibtn" + (helpOn ? " on" : "");
+  }
+  helpBtn.addEventListener("click", () => { helpOn = !helpOn; localStorage.setItem(HKEY, helpOn ? "1" : "0"); applyHelp(); });
+
+  /* ---------- context bar (what's selected in Photoshop) ---------- */
+  const ctxDot = document.getElementById("ctxdot");
+  const ctxTxt = document.getElementById("ctxtxt");
+  let CTX = { doc: false, layer: null, kind: "" };
+  const needBtns = [];
+  function readContext() {
+    const out = { doc: false, layer: null, kind: "" };
+    try {
+      const d = RG.ps.app.activeDocument;
+      if (!d) return out;
+      out.doc = true;
+      const l = d.activeLayers && d.activeLayers[0];
+      if (l) {
+        out.layer = l;
+        out.kind = RG.ps.isText(l) ? "text" : RG.ps.isGroup(l) ? "group" : RG.ps.isSmart(l) ? "smart" : l.isBackgroundLayer ? "background" : "pixel";
+      }
+    } catch (e) {}
+    return out;
+  }
+  const KIND = { text: "Text layer", group: "Group", smart: "Smart Object", background: "Background", pixel: "Pixel layer" };
+  function updateContext() {
+    CTX = readContext();
+    if (!CTX.doc) { ctxDot.className = "dot"; ctxTxt.textContent = "No document open"; }
+    else if (!CTX.layer) { ctxDot.className = "dot warn"; ctxTxt.textContent = "No layer selected"; }
+    else {
+      const usable = CTX.kind !== "group" && CTX.kind !== "background";
+      ctxDot.className = "dot " + (usable ? "ok" : "warn");
+      ctxTxt.textContent = String(CTX.layer.name).slice(0, 34) + "  ·  " + KIND[CTX.kind];
+    }
+    for (const b of needBtns) b.node.className = b.base + (meets(b.need) ? "" : " off");
+  }
+  function meets(need) {
+    if (!need) return true;
+    if (need === "doc") return CTX.doc;
+    if (need === "layer") return CTX.doc && CTX.layer && CTX.kind !== "group" && CTX.kind !== "background";
+    if (need === "fit") return CTX.doc && CTX.layer && (CTX.kind === "text" || CTX.kind === "group" || CTX.kind === "smart");
+    return true;
+  }
+  const NEED_MSG = {
+    doc: "Open a document first.",
+    layer: "Select a text or pixel layer first (not a group or the Background).",
+    fit: "Select a text layer or an AUTO-FIT group first."
+  };
+  let ctxTimer = null;
+  const queueContext = () => { clearTimeout(ctxTimer); ctxTimer = setTimeout(updateContext, 120); };
+  try { RG.ps.action.addNotificationListener(["select", "make", "delete", "open", "close", "set", "duplicate", "historyStateChanged"], queueContext); } catch (e) {}
+  document.addEventListener("mouseenter", queueContext);
+  setInterval(updateContext, 2500);
+
+  /* ---------- undo ---------- */
+  document.getElementById("undo").addEventListener("click", () =>
+    RG.ps.run("Undo", () => RG.ps.bp({ _obj: "select", _target: [{ _ref: "historyState", _enum: "ordinal", _value: "previous" }] }), { noHistory: true, quiet: true })
+  );
+
+  /* ---------- DOM helpers ---------- */
   function el(tag, cls, txt) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (txt != null) e.textContent = txt;
     return e;
   }
-  const controls = {}; // key -> refresh fn
+  const controls = {};
+  let secCount = {};
 
-  function section(page, title, open) {
-    const sec = el("div", "sec" + (open === false ? " closed" : ""));
+  function pageHead(page, title, sub) {
+    const h = el("div", "pagehead");
+    h.appendChild(el("div", "t", title));
+    h.appendChild(el("div", "s", sub));
+    page.appendChild(h);
+  }
+  function section(page, title, opts) {
+    opts = opts || {};
+    const id = page._name + ":" + title;
+    secCount[page._name] = (secCount[page._name] || 0) + 1;
+    const isClosed = closed.has(id) || (opts.closed && !closed.has("open:" + id));
+    const sec = el("div", "sec" + (opts.hero ? " hero" : "") + (isClosed ? " closed" : ""));
     const h = el("div", "sec-h");
-    h.appendChild(el("span", "", title));
-    const chev = el("span", "chev", open === false ? "+" : "–");
+    h.appendChild(el("span", "sec-n", String(secCount[page._name]).padStart(2, "0")));
+    h.appendChild(el("span", "sec-t", title));
+    if (opts.badge) h.appendChild(el("span", "sec-badge", opts.badge));
+    const chev = el("span", "chev", isClosed ? "+" : "–");
     h.appendChild(chev);
+    hover(h, opts.tip);
     h.addEventListener("click", () => {
-      const closed = sec.className.indexOf("closed") < 0;
-      sec.className = "sec" + (closed ? " closed" : "");
-      chev.textContent = closed ? "+" : "–";
+      const nowClosed = sec.className.indexOf("closed") < 0;
+      sec.className = "sec" + (opts.hero ? " hero" : "") + (nowClosed ? " closed" : "");
+      chev.textContent = nowClosed ? "+" : "–";
+      closed.delete(id); closed.delete("open:" + id);
+      if (nowClosed && !opts.closed) closed.add(id);
+      if (!nowClosed && opts.closed) closed.add("open:" + id);
+      jset(CKEY, Array.from(closed));
     });
     const b = el("div", "sec-b");
     sec.appendChild(h);
@@ -63,10 +164,17 @@
     page.appendChild(sec);
     return b;
   }
-  function slider(p, label, key, min, max, step) {
+  function row(p, label, tipText) {
     const r = el("div", "row");
     r.appendChild(el("div", "lbl", label));
     const c = el("div", "ctl");
+    r.appendChild(c);
+    p.appendChild(r);
+    hover(r, tipText);
+    return c;
+  }
+  function slider(p, label, key, min, max, tipText, step) {
+    const c = row(p, label, tipText);
     const rng = el("input");
     rng.type = "range"; rng.min = min; rng.max = max; rng.step = step || 1; rng.value = S[key];
     const num = el("input", "num");
@@ -78,13 +186,11 @@
       v = Math.max(min, Math.min(max, v));
       S[key] = v; rng.value = v; num.value = v; save();
     });
-    c.appendChild(rng); c.appendChild(num); r.appendChild(c); p.appendChild(r);
+    c.appendChild(rng); c.appendChild(num);
     controls[key] = () => { rng.value = S[key]; num.value = S[key]; };
   }
-  function text(p, label, key, isColor) {
-    const r = el("div", "row");
-    r.appendChild(el("div", "lbl", label));
-    const c = el("div", "ctl");
+  function text(p, label, key, tipText, isColor) {
+    const c = row(p, label, tipText);
     const t = el("input", "txt");
     t.type = "text"; t.value = S[key];
     let sw = null;
@@ -92,344 +198,472 @@
     t.addEventListener("input", () => { S[key] = isColor ? t.value.replace("#", "") : t.value; paint(); save(); });
     c.appendChild(t);
     if (isColor) { sw = el("div", "swatch"); c.appendChild(sw); paint(); }
-    r.appendChild(c); p.appendChild(r);
     controls[key] = () => { t.value = S[key]; paint(); };
   }
-  function check(p, label, key) {
+  const color = (p, label, key, tipText) => text(p, label, key, tipText, true);
+  function area(p, key, placeholder, tipText) {
+    const t = el("textarea", "area");
+    t.value = S[key];
+    t.placeholder = placeholder;
+    t.addEventListener("input", () => { S[key] = t.value; save(); });
+    p.appendChild(t);
+    hover(t, tipText);
+    controls[key] = () => { t.value = S[key]; };
+  }
+  function check(p, label, key, tipText) {
     const l = el("label", "chk");
     const cb = el("input");
     cb.type = "checkbox"; cb.checked = !!S[key];
     cb.addEventListener("change", () => { S[key] = cb.checked; save(); });
     l.appendChild(cb); l.appendChild(el("span", "", label)); p.appendChild(l);
+    hover(l, tipText);
     controls[key] = () => { cb.checked = !!S[key]; };
   }
-  function select(p, label, key, items) {
-    const r = el("div", "row");
-    r.appendChild(el("div", "lbl", label));
-    const c = el("div", "ctl");
+  function select(p, label, key, items, tipText) {
+    const c = row(p, label, tipText);
     const sel = el("select", "sel");
-    for (const it of items) {
-      const o = el("option", "", it[1]);
-      o.value = it[0];
-      sel.appendChild(o);
-    }
+    for (const it of items) { const o = el("option", "", it[1]); o.value = it[0]; sel.appendChild(o); }
     sel.value = S[key];
     sel.addEventListener("change", () => { S[key] = sel.value; save(); });
-    c.appendChild(sel); r.appendChild(c); p.appendChild(r);
+    c.appendChild(sel);
     controls[key] = () => { sel.value = S[key]; };
   }
-  function hint(p, t) { p.appendChild(el("div", "hint", t)); }
+  function seg(p, label, key, items, tipText, onChange) {
+    const c = row(p, label, tipText);
+    const g = el("div", "seg");
+    const nodes = [];
+    items.forEach((it, i) => {
+      const d = el("div", i === 0 ? "first" : "", it[1]);
+      d.addEventListener("click", () => { S[key] = it[0]; save(); paint(); if (onChange) onChange(); });
+      if (it[2]) hover(d, it[2]);
+      nodes.push([it[0], d, i]);
+      g.appendChild(d);
+    });
+    function paint() { for (const n of nodes) n[1].className = (n[2] === 0 ? "first" : "") + (S[key] === n[0] ? " on" : ""); }
+    paint();
+    c.appendChild(g);
+    controls[key] = paint;
+  }
+  const hint = (p, t) => p.appendChild(el("div", "hint help", t));
+  const subhead = (p, t) => p.appendChild(el("div", "sub", t));
   function buttons(p, list) {
     const g = el("div", "btns");
     for (const b of list) {
-      const bt = el("div", "btn" + (b.cls ? " " + b.cls : ""), b.label);
-      bt.addEventListener("click", () => { if (!RG.busy) b.fn(); });
+      const base = "btn" + (b.cls ? " " + b.cls : "");
+      const bt = el("div", base, b.label);
+      bt.addEventListener("click", () => {
+        if (RG.busy) return;
+        if (b.need && !meets(b.need)) { updateContext(); if (!meets(b.need)) return RG.toast(NEED_MSG[b.need], true); }
+        b.fn();
+      });
+      hover(bt, b.tip);
+      if (b.need) needBtns.push({ node: bt, base, need: b.need });
       g.appendChild(bt);
     }
     p.appendChild(g);
     return g;
   }
   function refreshAll() { for (const k in controls) controls[k](); }
-  const strip = (cols) => {
+  function strip(cols) {
     const s = el("div", "strip");
     for (const c of cols) { const d = el("div"); d.style.backgroundColor = "#" + c; s.appendChild(d); }
     return s;
-  };
+  }
 
-  /* ---------- action wrappers ---------- */
   const run = (label, fn, opts) => RG.ps.run(label, () => fn(S), opts);
-  function fs() { return require("uxp").storage.localFileSystem; }
+  const fs = () => require("uxp").storage.localFileSystem;
 
   /* ---------- tabs ---------- */
   const tabsEl = document.getElementById("tabs");
   const body = document.getElementById("body");
   const pages = {};
-  const TABS = ["LOOKS", "TYPE", "MOTION", "FINISH", "GRADE", "OUTPUT"];
-  let current = localStorage.getItem("razorgrit.tab") || "LOOKS";
+  const TABS = [
+    ["LOOKS", "looks", "One-click finishing looks"],
+    ["TYPE", "type", "Auto-fit type, layouts, grunge and neon"],
+    ["MOTION", "motion", "Kinetic type: echo, smear, warp, glitch"],
+    ["FINISH", "finish", "Grain, glow, leaks, dust: the final touch"],
+    ["GRADE", "grade", "Color grades and the one-click RAZOR FINISH"],
+    ["EXPORT", "output", "New cover canvas and delivery export"]
+  ];
+  let current = localStorage.getItem("razorgrit.tab") || "TYPE";
   function show(name) {
     current = name;
     localStorage.setItem("razorgrit.tab", name);
     for (const t of TABS) {
-      pages[t].className = "page" + (t === name ? " on" : "");
-      pages[t]._tab.className = "tab" + (t === name ? " on" : "");
+      const on = t[0] === name;
+      pages[t[0]].className = "page" + (on ? " on" : "");
+      pages[t[0]]._tab.className = "tab" + (on ? " on" : "");
+      pages[t[0]]._img.src = "img/tab-" + t[1] + (on ? "-on" : "") + ".png";
     }
+    body.scrollTop = 0;
   }
   for (const t of TABS) {
-    const tb = el("div", "tab", t);
-    tb.addEventListener("click", () => show(t));
+    const tb = el("div", "tab");
+    const img = el("img");
+    img.src = "img/tab-" + t[1] + ".png";
+    tb.appendChild(img);
+    tb.appendChild(el("span", "", t[0]));
+    tb.addEventListener("click", () => show(t[0]));
+    hover(tb, t[2]);
     tabsEl.appendChild(tb);
     const pg = el("div", "page");
-    pg._tab = tb;
+    pg._tab = tb; pg._img = img; pg._name = t[0];
     body.appendChild(pg);
-    pages[t] = pg;
+    pages[t[0]] = pg;
   }
-
-  /* ================================================================
-     LOOKS
-     ================================================================ */
-  let genre = "All";
-  let selected = null;
-  const LP = pages.LOOKS;
-  const chips = el("div", "chips");
-  const grid = el("div", "grid");
-  const box = el("div", "lookbox");
-  LP.appendChild(chips);
-  LP.appendChild(box);
-  LP.appendChild(grid);
-
-  function allLooks() {
-    return RG.LOOKS.concat(userLooks().map((u) => Object.assign({ genre: "Mine", user: true }, u)));
-  }
-  function renderChips() {
-    chips.innerHTML = "";
-    for (const g of RG.GENRES) {
-      const c = el("div", "chip" + (g === genre ? " on" : ""), g);
-      c.addEventListener("click", () => { genre = g; renderChips(); renderGrid(); });
-      chips.appendChild(c);
-    }
-  }
-  function renderGrid() {
-    grid.innerHTML = "";
-    const list = allLooks().filter((l) => genre === "All" || l.genre === genre);
-    if (!list.length) grid.appendChild(el("div", "hint", "No looks here yet. Save your own from the box above."));
-    for (const lk of list) {
-      const c = el("div", "card" + (selected && selected.id === lk.id ? " on" : ""));
-      c.appendChild(strip(lk.sw || ["333333", "777777", "BBBBBB"]));
-      c.appendChild(el("div", "card-n", lk.name));
-      c.appendChild(el("div", "card-g", lk.genre));
-      c.addEventListener("click", () => { selected = lk; renderGrid(); renderBox(); });
-      c.addEventListener("dblclick", () => { selected = lk; renderGrid(); renderBox(); applySelected(); });
-      grid.appendChild(c);
-    }
-  }
-  function stepNames(lk) {
-    const nice = { grade: "Grade (" + ((lk.set && lk.set.grade) || S.grade) + ")", crisp: "Crisp", clarity: "Clarity", glow: "Glow", halation: "Halation", chroma: "Chroma", leak: "Light leak", vignette: "Vignette", texture: "Texture", grain: "Grain", dust: "Dust", vhs: "VHS" };
-    return lk.steps.map((s) => nice[s] || s).join("  ›  ");
-  }
-  function applySelected() {
-    if (!selected) return RG.toast("Pick a look first.", true);
-    const lk = selected;
-    run("Look: " + lk.name, () => RG.fx.applyLook(S, lk, { strength: S.lookStrength, withType: S.lookWithType }));
-  }
-  function renderBox() {
-    box.innerHTML = "";
-    if (!selected) {
-      box.appendChild(el("h3", "", "LOOKS"));
-      hint(box, "One-click finishing recipes for album covers. Pick a look, double-click to apply. Each look lands in its own group, so you can change its strength later.");
-    } else {
-      box.appendChild(el("h3", "", selected.name.toUpperCase()));
-      box.appendChild(strip(selected.sw || ["333333", "777777", "BBBBBB"]));
-      hint(box, selected.desc || "Your saved look.");
-      box.appendChild(el("div", "recipe", stepNames(selected)));
-      if (selected.type && selected.type.length) {
-        const tn = { grunge: "Grunge", neon: "Neon", echo: "Echo", smear: "Smear", rgbSplit: "RGB split", slice: "Slice glitch", zoom: "Zoom burst", warp: "Warp", typeStyles: "Styles" };
-        box.appendChild(el("div", "recipe", "Type FX (optional): " + selected.type.map((t) => tn[t] || t).join(", ")));
-      }
-    }
-    slider(box, "Strength", "lookStrength", 1, 100);
-    check(box, "Also style the selected type layer", "lookWithType");
-    const list = [{ label: "APPLY LOOK", cls: "primary big", fn: applySelected }];
-    if (selected) list.push({ label: "LOAD SETTINGS", fn: () => { Object.assign(S, selected.set || {}); if (selected.steps) syncChain(selected.steps); save(); refreshAll(); RG.toast("Settings loaded. Tweak them in the other tabs."); } });
-    if (selected && selected.user) list.push({ label: "DELETE", fn: () => { setUserLooks(userLooks().filter((u) => u.id !== selected.id)); selected = null; renderGrid(); renderBox(); } });
-    buttons(box, list);
-  }
-  function syncChain(steps) {
-    for (const k in S) if (k.indexOf("fin_") === 0) S[k] = steps.indexOf(k.slice(4)) >= 0;
-  }
-
-  // save / import / export user looks
-  const mine = section(LP, "MY LOOKS  ·  SAVE / SHARE", false);
-  hint(mine, "Saves your current settings and the RAZOR FINISH steps from the GRADE tab as a look you can reuse.");
-  const nameRow = el("div", "row");
-  const nameIn = el("input", "txt");
-  nameIn.type = "text";
-  nameIn.placeholder = "Look name, e.g. Haider Night Drive";
-  nameRow.appendChild(nameIn);
-  mine.appendChild(nameRow);
-  buttons(mine, [
-    {
-      label: "SAVE CURRENT AS LOOK", cls: "primary", fn: () => {
-        const nm = (nameIn.value || "").trim() || "My Look " + (userLooks().length + 1);
-        const order = ["grade", "clarity", "crisp", "glow", "halation", "chroma", "leak", "vignette", "texture", "grain", "dust", "vhs"];
-        const steps = order.filter((k) => S["fin_" + k]);
-        if (!steps.length) return RG.toast("Tick some RAZOR FINISH steps in the GRADE tab first.", true);
-        const g = RG.GRADES[S.grade];
-        const set = Object.assign({}, S);
-        const lk = { id: "u" + Date.now(), name: nm, sw: g ? g.sw : null, desc: "Saved by you.", set, steps };
-        setUserLooks(userLooks().concat([lk]));
-        nameIn.value = "";
-        genre = "Mine"; selected = Object.assign({ genre: "Mine", user: true }, lk);
-        renderChips(); renderGrid(); renderBox();
-        RG.toast("Saved look: " + nm);
-      }
-    },
-    {
-      label: "EXPORT .JSON", fn: async () => {
-        try {
-          const f = await fs().getFileForSaving("RazorGrit-Looks.json", { types: ["json"] });
-          if (!f) return;
-          await f.write(JSON.stringify({ app: "RazorGrit", version: RG.VERSION, looks: userLooks() }, null, 2));
-          RG.toast("Exported " + userLooks().length + " looks");
-        } catch (e) { RG.toast("Export failed: " + e.message, true); }
-      }
-    },
-    {
-      label: "IMPORT .JSON", fn: async () => {
-        try {
-          const f = await fs().getFileForOpening({ types: ["json"] });
-          if (!f) return;
-          const data = JSON.parse(await f.read());
-          const incoming = (data.looks || []).filter((l) => l && l.name && Array.isArray(l.steps));
-          const have = userLooks();
-          const ids = new Set(have.map((l) => l.id));
-          incoming.forEach((l) => { if (!l.id || ids.has(l.id)) l.id = "u" + Date.now() + Math.floor(Math.random() * 1e4); });
-          setUserLooks(have.concat(incoming));
-          genre = "Mine"; renderChips(); renderGrid();
-          RG.toast("Imported " + incoming.length + " looks");
-        } catch (e) { RG.toast("Import failed: " + e.message, true); }
-      }
-    }
-  ]);
 
   /* ================================================================
      TYPE
      ================================================================ */
   const TP = pages.TYPE;
-  let b = section(TP, "CREATE TYPE");
-  text(b, "Text", "text");
-  hint(b, "Use | for a new line, e.g. NIGHT|DRIVE");
-  text(b, "Font", "font");
-  hint(b, "Use the PostScript name: Impact, Arial-Black, BebasNeue-Regular, Futura-Bold…");
-  slider(b, "Size (px)", "size", 10, 1500);
-  slider(b, "Tracking", "tracking", -200, 1000);
-  text(b, "Color", "color", true);
-  check(b, "ALL CAPS", "caps");
-  buttons(b, [{ label: "CREATE TYPE LAYER", cls: "primary", fn: () => run("Create Type", RG.fx.createType) }]);
+  pageHead(TP, "TYPE", "Type anything. Razor Grit sizes it and sets it in place for you.");
 
-  b = section(TP, "GRUNGE");
-  slider(b, "Erosion", "erosion", 0, 100);
-  slider(b, "Rough edges", "rough", 0, 100);
-  slider(b, "Ink texture", "texture", 0, 100);
-  hint(b, "The original stays hidden as (editable). Erosion is a real layer mask: paint white to restore letters, black to wear more.");
-  buttons(b, [{ label: "GRUNGE IT", cls: "primary", fn: () => run("Grunge Type", RG.fx.grunge) }]);
+  let b = section(TP, "AUTO-FIT TYPE", { hero: true, badge: "NEW", tip: "Type, choose where it goes, and the text sizes itself to fill that space exactly." });
+  area(b, "fitText", "Type anything…\nOne line per row", "Your text. Press Enter for a new line. In STACK mode every line becomes the same width.");
+  seg(b, "Mode", "fitMode", [
+    ["stack", "STACK", "Every line scaled to the same width and stacked tight: the classic album title block."],
+    ["fit", "FIT", "The whole text block scaled as large as it can go without distortion."],
+    ["fill", "STRETCH", "Stretched to fill the box exactly. Condensed, aggressive, grungy."]
+  ], "How the text fills the space.", () => paintModeHints());
+  select(b, "Fit into", "fitArea", RG.FIT_AREAS, "The space the text fills. 'My marquee selection' uses whatever you've drawn with the Marquee tool (M).");
+  slider(b, "Margin %", "fitMargin", 0, 30, "Breathing room between the text and the edge of the area.");
+  seg(b, "Align", "fitAlign", [["left", "LEFT"], ["center", "CENTER"], ["right", "RIGHT"]], "Horizontal alignment inside the area.");
+  seg(b, "Vertical", "fitVAlign", [["top", "TOP"], ["middle", "MIDDLE"], ["bottom", "BOTTOM"]], "Vertical alignment inside the area.");
+  slider(b, "Line gap %", "fitGap", 0, 20, "STACK mode: the space between lines, as a percentage of the width.");
+  check(b, "Vertical text (rotate 90°)", "fitVertical", "FIT/STRETCH: rotates the text to run up the side before fitting it.");
+  check(b, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
+  const modeHint = el("div", "hint help");
+  b.appendChild(modeHint);
+  function paintModeHints() {
+    modeHint.textContent = {
+      stack: "STACK: each line becomes its own layer, all the same width, stacked into one group.",
+      fit: "FIT: one editable text layer, as big as fits, proportions kept.",
+      fill: "STRETCH: one editable text layer stretched to the box. Great for full-bleed and band layouts."
+    }[S.fitMode];
+  }
+  paintModeHints();
+  buttons(b, [
+    { label: "SET TYPE", cls: "primary big", need: "doc", tip: "Create the text and fit it into the chosen area.", fn: () => run("Auto-Fit Type", RG.fit.autoFit) },
+    { label: "RE-FIT SELECTED", need: "fit", tip: "Re-fit the selected text layer or AUTO-FIT group to its original box, for example after editing the words.", fn: () => run("Re-Fit", (s) => RG.fit.refit(s, false)) },
+    { label: "MOVE TO AREA", need: "fit", tip: "Re-fit the selected text into the area, mode and alignment chosen above.", fn: () => run("Fit to Area", (s) => RG.fit.refit(s, true)) }
+  ]);
+  hint(b, "Tip: draw a marquee anywhere, choose 'My marquee selection', and SET TYPE fills it exactly.");
 
-  b = section(TP, "NEON GLOW");
-  text(b, "Glow color", "glowColor", true);
-  slider(b, "Radius", "glowRad", 1, 150);
-  buttons(b, [{ label: "ADD NEON GLOW", fn: () => run("Neon Glow", RG.fx.neon) }]);
+  b = section(TP, "SMART LAYOUT", { tip: "Artist, title and credit placed into a ready-made album cover layout in one click." });
+  text(b, "Artist", "layArtist", "The artist name. Usually set small.");
+  area(b, "layTitle", "TITLE\nOne line per row", "The release title. Usually the big one.");
+  text(b, "Credit", "laySub", "Optional small line, e.g. PROD. HAIDER RAZA or a release date.");
+  const lgrid = el("div", "lgrid");
+  b.appendChild(lgrid);
+  const layHint = el("div", "hint");
+  b.appendChild(layHint);
+  function renderLayouts() {
+    lgrid.innerHTML = "";
+    for (const L of RG.LAYOUTS) {
+      const t = el("div", "lay" + (S.layout === L.id ? " on" : ""));
+      const mini = el("div", "mini");
+      for (const it of L.items) {
+        const r = el("div", it.role === "title" ? "t" : "");
+        r.style.left = it.box[0] * 100 + "%";
+        r.style.top = it.box[1] * 100 + "%";
+        r.style.width = (it.box[2] - it.box[0]) * 100 + "%";
+        r.style.height = Math.max(4, (it.box[3] - it.box[1]) * 100) + "%";
+        mini.appendChild(r);
+      }
+      t.appendChild(mini);
+      t.appendChild(el("div", "ln", L.name));
+      t.addEventListener("click", () => { S.layout = L.id; save(); renderLayouts(); });
+      hover(t, L.desc);
+      lgrid.appendChild(t);
+    }
+    const cur = RG.LAYOUTS.find((x) => x.id === S.layout) || RG.LAYOUTS[0];
+    layHint.textContent = cur.name + ": " + cur.desc;
+  }
+  renderLayouts();
+  controls.layout = renderLayouts;
+  buttons(b, [{ label: "BUILD LAYOUT", cls: "primary", need: "doc", tip: "Set all three texts into the chosen layout, auto-fitted, in one group.", fn: () => run("Smart Layout", RG.fit.buildLayout) }]);
 
-  b = section(TP, "TYPE STYLES  (live layer effects)", false);
-  check(b, "Stroke", "styStroke");
-  slider(b, "Stroke size", "styStrokeW", 1, 60);
-  text(b, "Stroke color", "styStrokeC", true);
-  check(b, "Drop shadow", "styShadow");
-  slider(b, "Distance", "styShadowD", 0, 200);
-  slider(b, "Opacity", "styShadowOp", 0, 100);
-  check(b, "Outer glow (uses neon color/radius)", "styGlow");
-  buttons(b, [{ label: "APPLY STYLES", fn: () => run("Type Styles", RG.fx.typeStyles) }]);
+  b = section(TP, "FONTS & COLOR", { tip: "Shared type settings for Auto-Fit, Smart Layout and Create Type." });
+  subhead(b, "TITLE / MAIN TEXT");
+  text(b, "Font", "font", "Use the font's PostScript name: Impact, Arial-Black, BebasNeue-Regular, Futura-Bold…");
+  color(b, "Color", "color", "Hex color, e.g. F2EDE4.");
+  slider(b, "Tracking", "tracking", -200, 1000, "Letter spacing. Tight (0 to 50) for grunge titles.");
+  check(b, "ALL CAPS", "caps", "Force capitals.");
+  subhead(b, "ARTIST / CREDIT TEXT");
+  text(b, "Font", "font2", "Font for the artist and credit lines in Smart Layout.");
+  color(b, "Color", "color2", "Color for the artist and credit lines.");
+  slider(b, "Tracking", "tracking2", -200, 1500, "Wide tracking (300 to 600) gives that spaced-out label look.");
+  hint(b, "Font names must be PostScript names. In Photoshop, the Character panel's font menu shows the family. Search the font's file name if unsure.");
+
+  b = section(TP, "CREATE TYPE (MANUAL SIZE)", { closed: true, tip: "A centered text layer at an exact pixel size, when you don't want auto-fit." });
+  text(b, "Text", "text", "Use | for a new line.");
+  slider(b, "Size (px)", "size", 10, 1500, "Font size in pixels, whatever the document resolution.");
+  buttons(b, [{ label: "CREATE TYPE LAYER", need: "doc", tip: "Create a centered text layer.", fn: () => run("Create Type", RG.fx.createType) }]);
+
+  b = section(TP, "GRUNGE", { tip: "Distress the selected type: chewed edges, ink texture, worn-out print." });
+  slider(b, "Erosion", "erosion", 0, 100, "How much of the ink is worn away. It's a real layer mask, so you can paint it back.");
+  slider(b, "Rough edges", "rough", 0, 100, "Chewed, uneven letter edges.");
+  slider(b, "Ink texture", "texture", 0, 100, "Speckled print texture inside the letters.");
+  hint(b, "The original stays hidden as (editable). Paint the mask white to restore letters, black to wear them more.");
+  buttons(b, [{ label: "GRUNGE IT", cls: "primary", need: "layer", tip: "Distress a copy of the selected layer.", fn: () => run("Grunge Type", RG.fx.grunge) }]);
+
+  b = section(TP, "NEON GLOW", { closed: true, tip: "A three-layer neon glow under the selected type." });
+  color(b, "Glow color", "glowColor", "Neon color.");
+  slider(b, "Radius", "glowRad", 1, 150, "Glow size.");
+  buttons(b, [{ label: "ADD NEON GLOW", need: "layer", tip: "Add haze, glow and core layers under the selected type.", fn: () => run("Neon Glow", RG.fx.neon) }]);
+
+  b = section(TP, "TYPE STYLES", { closed: true, tip: "Live layer effects. They stay editable in the Layers panel." });
+  check(b, "Stroke", "styStroke", "An outside stroke.");
+  slider(b, "Stroke size", "styStrokeW", 1, 60, "Stroke width in pixels.");
+  color(b, "Stroke color", "styStrokeC", "Stroke color.");
+  check(b, "Drop shadow", "styShadow", "A soft drop shadow.");
+  slider(b, "Distance", "styShadowD", 0, 200, "Shadow distance.");
+  slider(b, "Opacity", "styShadowOp", 0, 100, "Shadow opacity.");
+  check(b, "Outer glow (neon color and radius)", "styGlow", "Uses the Neon Glow color and radius.");
+  buttons(b, [{ label: "APPLY STYLES", need: "layer", tip: "Apply the ticked effects to the selected layer.", fn: () => run("Type Styles", RG.fx.typeStyles) }]);
+
+  /* ================================================================
+     LOOKS
+     ================================================================ */
+  const LP = pages.LOOKS;
+  pageHead(LP, "LOOKS", "One-click finishing recipes. Each look lands in its own group, so you can dial it back later.");
+  let genre = "All";
+  let query = "";
+  let selected = null;
+  const sr = el("div", "search");
+  const q = el("input", "txt");
+  q.type = "text";
+  q.placeholder = "Search looks, e.g. drill, warm, neon…";
+  q.addEventListener("input", () => { query = q.value.toLowerCase(); renderGrid(); });
+  sr.appendChild(q);
+  LP.appendChild(sr);
+  const chips = el("div", "chips");
+  const lookbox = el("div", "lookbox");
+  const grid = el("div", "grid");
+  LP.appendChild(chips);
+  LP.appendChild(lookbox);
+  LP.appendChild(grid);
+
+  const allLooks = () => RG.LOOKS.concat(userLooks().map((u) => Object.assign({ genre: "Mine", user: true }, u)));
+  function renderChips() {
+    chips.innerHTML = "";
+    for (const g of ["★ Favs"].concat(RG.GENRES)) {
+      const c = el("div", "chip" + (g === genre ? " on" : ""), g);
+      c.addEventListener("click", () => { genre = g; renderChips(); renderGrid(); });
+      chips.appendChild(c);
+    }
+  }
+  function matches(lk) {
+    if (genre === "★ Favs" && !favs.has(lk.id)) return false;
+    if (genre !== "All" && genre !== "★ Favs" && lk.genre !== genre) return false;
+    if (!query) return true;
+    return (lk.name + " " + lk.genre + " " + (lk.desc || "") + " " + ((lk.set && lk.set.grade) || "")).toLowerCase().indexOf(query) >= 0;
+  }
+  function renderGrid() {
+    grid.innerHTML = "";
+    const list = allLooks().filter(matches);
+    if (!list.length) grid.appendChild(el("div", "hint", genre === "★ Favs" ? "Tap ☆ on any look to keep it here." : "No looks match."));
+    for (const lk of list) {
+      const c = el("div", "card" + (selected && selected.id === lk.id ? " on" : ""));
+      c.appendChild(strip(lk.sw || ["333333", "777777", "BBBBBB"]));
+      const r = el("div", "card-row");
+      r.appendChild(el("div", "card-n", lk.name));
+      const st = el("div", "star" + (favs.has(lk.id) ? " on" : ""), favs.has(lk.id) ? "★" : "☆");
+      st.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (favs.has(lk.id)) favs.delete(lk.id); else favs.add(lk.id);
+        jset(FKEY, Array.from(favs));
+        renderGrid();
+      });
+      hover(st, "Add to or remove from favorites.");
+      r.appendChild(st);
+      c.appendChild(r);
+      c.appendChild(el("div", "card-g", lk.genre));
+      c.addEventListener("click", () => { selected = lk; renderGrid(); renderBox(); });
+      c.addEventListener("dblclick", () => { selected = lk; renderGrid(); renderBox(); applySelected(); });
+      hover(c, lk.desc + "  (double-click to apply)");
+      grid.appendChild(c);
+    }
+  }
+  const NICE = { grade: "Grade", crisp: "Crisp", clarity: "Clarity", glow: "Glow", halation: "Halation", chroma: "Chroma", leak: "Light leak", vignette: "Vignette", texture: "Texture", grain: "Grain", dust: "Dust", vhs: "VHS" };
+  const TNICE = { grunge: "Grunge", neon: "Neon", echo: "Echo", smear: "Smear", rgbSplit: "RGB split", slice: "Slice glitch", zoom: "Zoom burst", warp: "Warp", typeStyles: "Styles" };
+  function applySelected() {
+    if (!selected) return RG.toast("Pick a look first.", true);
+    if (!meets("doc")) return RG.toast(NEED_MSG.doc, true);
+    const lk = selected;
+    run("Look: " + lk.name, () => RG.fx.applyLook(S, lk, { strength: S.lookStrength, withType: S.lookWithType }));
+  }
+  function syncChain(steps) { for (const k in S) if (k.indexOf("fin_") === 0) S[k] = steps.indexOf(k.slice(4)) >= 0; }
+  function renderBox() {
+    lookbox.innerHTML = "";
+    if (!selected) {
+      lookbox.appendChild(el("div", "h", "PICK A LOOK"));
+      lookbox.appendChild(el("div", "recipe", "Click a card to see its recipe. Double-click to apply it straight away."));
+    } else {
+      lookbox.appendChild(el("div", "h", selected.name.toUpperCase()));
+      lookbox.appendChild(strip(selected.sw || ["333333", "777777", "BBBBBB"]));
+      lookbox.appendChild(el("div", "recipe", selected.desc || "Your saved look."));
+      const g = (selected.set && selected.set.grade) || S.grade;
+      lookbox.appendChild(el("div", "recipe", "Recipe: " + selected.steps.map((x) => (x === "grade" ? "Grade (" + g + ")" : NICE[x] || x)).join(" › ")));
+      if (selected.type && selected.type.length) lookbox.appendChild(el("div", "recipe", "Type FX (optional): " + selected.type.map((t) => TNICE[t] || t).join(", ")));
+    }
+    slider(lookbox, "Strength", "lookStrength", 1, 100, "Opacity of the look's group. You can change it later in the Layers panel.");
+    check(lookbox, "Also style the selected type layer", "lookWithType", "Also apply the look's type FX, such as grunge or RGB split, to the selected layer.");
+    const list = [{ label: "APPLY LOOK", cls: "primary big", need: "doc", tip: "Apply this look as one undo step.", fn: applySelected }];
+    if (selected) list.push({ label: "LOAD SETTINGS", tip: "Copy this look's settings into the sliders so you can tweak them and save your own version.", fn: () => { Object.assign(S, selected.set || {}); syncChain(selected.steps || []); save(); refreshAll(); RG.toast("Settings loaded. Tweak them in FINISH and GRADE."); } });
+    if (selected && selected.user) list.push({ label: "DELETE", tip: "Delete this saved look.", fn: () => { setUserLooks(userLooks().filter((u) => u.id !== selected.id)); selected = null; renderGrid(); renderBox(); } });
+    buttons(lookbox, list);
+  }
+
+  b = section(LP, "MY LOOKS  ·  SAVE & SHARE", { closed: true, tip: "Save your own looks and share them as .json files." });
+  hint(b, "Saves your current settings plus the RAZOR FINISH steps ticked in GRADE as a reusable look.");
+  const nameRow = el("div", "row");
+  const nameIn = el("input", "txt");
+  nameIn.type = "text";
+  nameIn.placeholder = "Look name, e.g. Haider Night Drive";
+  nameRow.appendChild(nameIn);
+  b.appendChild(nameRow);
+  const ORDER = ["grade", "clarity", "crisp", "glow", "halation", "chroma", "leak", "vignette", "texture", "grain", "dust", "vhs"];
+  buttons(b, [
+    { label: "SAVE CURRENT AS LOOK", cls: "primary", tip: "Save the current settings as a look.", fn: () => {
+      const nm = (nameIn.value || "").trim() || "My Look " + (userLooks().length + 1);
+      const steps = ORDER.filter((k) => S["fin_" + k]);
+      if (!steps.length) return RG.toast("Tick some RAZOR FINISH steps in GRADE first.", true);
+      const g = RG.GRADES[S.grade];
+      const lk = { id: "u" + Date.now(), name: nm, sw: g ? g.sw : null, desc: "Saved by you.", set: Object.assign({}, S), steps };
+      setUserLooks(userLooks().concat([lk]));
+      nameIn.value = "";
+      genre = "Mine"; selected = Object.assign({ genre: "Mine", user: true }, lk);
+      renderChips(); renderGrid(); renderBox();
+      RG.toast("Saved look: " + nm);
+    } },
+    { label: "EXPORT .JSON", tip: "Export your looks to share or sell as a preset pack.", fn: async () => {
+      try {
+        const f = await fs().getFileForSaving("RazorGrit-Looks.json", { types: ["json"] });
+        if (!f) return;
+        await f.write(JSON.stringify({ app: "RazorGrit", version: RG.VERSION, looks: userLooks() }, null, 2));
+        RG.toast("Exported " + userLooks().length + " looks");
+      } catch (e) { RG.toast("Export failed: " + e.message, true); }
+    } },
+    { label: "IMPORT .JSON", tip: "Import a Razor Grit looks file.", fn: async () => {
+      try {
+        const f = await fs().getFileForOpening({ types: ["json"] });
+        if (!f) return;
+        const data = JSON.parse(await f.read());
+        const incoming = (data.looks || []).filter((l) => l && l.name && Array.isArray(l.steps));
+        const have = userLooks();
+        const ids = new Set(have.map((l) => l.id));
+        incoming.forEach((l) => { if (!l.id || ids.has(l.id)) l.id = "u" + Date.now() + Math.floor(Math.random() * 1e4); });
+        setUserLooks(have.concat(incoming));
+        genre = "Mine"; renderChips(); renderGrid();
+        RG.toast("Imported " + incoming.length + " looks");
+      } catch (e) { RG.toast("Import failed: " + e.message, true); }
+    } }
+  ]);
 
   /* ================================================================
      MOTION
      ================================================================ */
   const MP = pages.MOTION;
-  b = section(MP, "ECHO / REPEAT TRAIL");
-  slider(b, "Copies", "echoCount", 1, 30);
-  slider(b, "Offset X", "echoX", -400, 400);
-  slider(b, "Offset Y", "echoY", -400, 400);
-  slider(b, "Shrink %", "echoScale", -20, 20);
-  slider(b, "Rotate°", "echoRot", -45, 45);
-  slider(b, "Fade", "echoFade", 0, 100);
-  check(b, "Hollow outline echoes", "echoOutline");
-  slider(b, "Outline width", "outlineW", 1, 40);
-  check(b, "Tint echoes", "echoTintOn");
-  text(b, "Tint color", "echoTint", true);
+  pageHead(MP, "MOTION", "Kinetic type. Select your type layer, then add movement.");
+  b = section(MP, "ECHO / REPEAT TRAIL", { tip: "Repeat the selected layer into a trail of copies." });
+  slider(b, "Copies", "echoCount", 1, 30, "Number of echoes.");
+  slider(b, "Offset X", "echoX", -400, 400, "Horizontal step per copy, in pixels.");
+  slider(b, "Offset Y", "echoY", -400, 400, "Vertical step per copy, in pixels.");
+  slider(b, "Shrink %", "echoScale", -20, 20, "Each copy shrinks (or grows, if negative) by this much.");
+  slider(b, "Rotate°", "echoRot", -45, 45, "Each copy rotates by this many degrees.");
+  slider(b, "Fade", "echoFade", 0, 100, "How much the trail fades out.");
+  check(b, "Hollow outline echoes", "echoOutline", "Turn echoes into outlines: the classic kinetic poster look.");
+  slider(b, "Outline width", "outlineW", 1, 40, "Outline stroke width.");
+  check(b, "Tint echoes", "echoTintOn", "Color the echoes with the tint color.");
+  color(b, "Tint color", "echoTint", "Echo color.");
   hint(b, "Long shadow: 30 copies, offset 4/4, fade 0, tint black, outline off.");
-  buttons(b, [{ label: "BUILD ECHO", cls: "primary", fn: () => run("Echo", RG.fx.echo) }]);
+  buttons(b, [{ label: "BUILD ECHO", cls: "primary", need: "layer", tip: "Build the echo trail behind the selected layer.", fn: () => run("Echo", RG.fx.echo) }]);
 
-  b = section(MP, "MOTION SMEAR");
-  slider(b, "Angle", "smearAngle", -180, 180);
-  slider(b, "Distance", "smearDist", 5, 800);
-  buttons(b, [{ label: "SMEAR", fn: () => run("Motion Smear", RG.fx.smear) }]);
+  b = section(MP, "MOTION SMEAR", { tip: "A directional speed trail behind the letters." });
+  slider(b, "Angle", "smearAngle", -180, 180, "Direction of motion. 0 means moving right.");
+  slider(b, "Distance", "smearDist", 5, 800, "Length of the trail.");
+  buttons(b, [{ label: "SMEAR", need: "layer", tip: "Add the motion trail.", fn: () => run("Motion Smear", RG.fx.smear) }]);
 
-  b = section(MP, "WARP");
-  select(b, "Style", "warpStyle", RG.WARPS);
-  slider(b, "Bend", "warpBend", -100, 100);
-  hint(b, "Live text stays editable.");
-  buttons(b, [{ label: "WARP", fn: () => run("Warp", RG.fx.warp) }]);
+  b = section(MP, "WARP", { tip: "Bend live text. It stays editable." });
+  select(b, "Style", "warpStyle", RG.WARPS, "Warp shape.");
+  slider(b, "Bend", "warpBend", -100, 100, "Warp amount.");
+  buttons(b, [{ label: "WARP", need: "layer", tip: "Warp the selected layer.", fn: () => run("Warp", RG.fx.warp) }]);
 
-  b = section(MP, "GLITCH");
-  slider(b, "RGB offset", "rgbOffset", 1, 150);
-  buttons(b, [{ label: "RGB SPLIT", fn: () => run("RGB Split", RG.fx.rgbSplit) }]);
-  slider(b, "Slices", "slices", 1, 60);
-  slider(b, "Max shift", "sliceShift", 2, 800);
-  buttons(b, [{ label: "SLICE GLITCH", fn: () => run("Slice Glitch", RG.fx.slice) }]);
-  slider(b, "Zoom", "zoom", 1, 100);
-  buttons(b, [{ label: "ZOOM BURST", fn: () => run("Zoom Burst", RG.fx.zoom) }]);
+  b = section(MP, "GLITCH", { tip: "RGB split, slice glitch and zoom burst." });
+  slider(b, "RGB offset", "rgbOffset", 1, 150, "Distance between the red and blue copies.");
+  buttons(b, [{ label: "RGB SPLIT", need: "layer", tip: "Split into red, green and blue channel copies.", fn: () => run("RGB Split", RG.fx.rgbSplit) }]);
+  slider(b, "Slices", "slices", 1, 60, "Number of horizontal slices.");
+  slider(b, "Max shift", "sliceShift", 2, 800, "Furthest a slice can move sideways.");
+  buttons(b, [{ label: "SLICE GLITCH", need: "layer", tip: "Shift random slices sideways.", fn: () => run("Slice Glitch", RG.fx.slice) }]);
+  slider(b, "Zoom", "zoom", 1, 100, "Strength of the zoom blur.");
+  buttons(b, [{ label: "ZOOM BURST", need: "layer", tip: "Radial zoom trails for a speed or explosion feel.", fn: () => run("Zoom Burst", RG.fx.zoom) }]);
 
   /* ================================================================
      FINISH
      ================================================================ */
   const FP = pages.FINISH;
-  b = section(FP, "FILM GRAIN");
-  slider(b, "Amount", "grainAmt", 1, 100);
-  slider(b, "Size", "grainSize", 0, 5);
-  slider(b, "Opacity", "grainOp", 1, 100);
-  check(b, "Color grain", "grainColor");
-  check(b, "Smart Filters (editable later)", "smart");
-  buttons(b, [{ label: "ADD GRAIN", cls: "primary", fn: () => run("Film Grain", RG.fx.grain) }]);
+  pageHead(FP, "FINISH", "Overlays for the final touch. They all go into the RAZOR GRIT // FINISH group on top.");
+  b = section(FP, "FILM GRAIN", { tip: "Film grain on an Overlay layer." });
+  slider(b, "Amount", "grainAmt", 1, 100, "Grain strength.");
+  slider(b, "Size", "grainSize", 0, 5, "Grain clump size.");
+  slider(b, "Opacity", "grainOp", 1, 100, "Layer opacity.");
+  check(b, "Color grain", "grainColor", "RGB grain instead of mono.");
+  check(b, "Smart Filters (editable later)", "smart", "Double-click Add Noise in the Layers panel later to change it.");
+  buttons(b, [{ label: "ADD GRAIN", cls: "primary", need: "doc", tip: "Add the film grain layer.", fn: () => run("Film Grain", RG.fx.grain) }]);
 
-  b = section(FP, "GLOW · BLOOM · HALATION");
-  slider(b, "Threshold", "glowThr", 0, 250);
-  slider(b, "Radius", "glowRadius", 1, 300);
-  slider(b, "Intensity", "glowInt", 1, 100);
-  buttons(b, [{ label: "ADD GLOW + BLOOM", fn: () => run("Glow", RG.fx.glow) }]);
-  text(b, "Halation", "halColor", true);
-  slider(b, "Hal. radius", "halRadius", 1, 200);
-  slider(b, "Hal. opacity", "halOp", 1, 100);
-  buttons(b, [{ label: "ADD HALATION", fn: () => run("Halation", RG.fx.halation) }]);
+  b = section(FP, "GLOW · BLOOM · HALATION", { tip: "Light that blooms from the brightest parts of the image." });
+  slider(b, "Threshold", "glowThr", 0, 250, "Only parts brighter than this glow.");
+  slider(b, "Radius", "glowRadius", 1, 300, "Glow size (scaled to a 3000 px cover).");
+  slider(b, "Intensity", "glowInt", 1, 100, "Glow opacity.");
+  buttons(b, [{ label: "GLOW + BLOOM", need: "doc", tip: "A tight glow plus a wide bloom.", fn: () => run("Glow", RG.fx.glow) }]);
+  color(b, "Halation", "halColor", "The red-orange fringe film gets around bright light.");
+  slider(b, "Hal. radius", "halRadius", 1, 200, "Halation size.");
+  slider(b, "Hal. opacity", "halOp", 1, 100, "Halation opacity.");
+  buttons(b, [{ label: "HALATION", need: "doc", tip: "Add the film halation layer.", fn: () => run("Halation", RG.fx.halation) }]);
 
-  b = section(FP, "DETAIL");
-  slider(b, "Clarity", "clarity", 1, 100);
-  buttons(b, [{ label: "CLARITY", fn: () => run("Clarity", RG.fx.clarity) }]);
-  slider(b, "Crispness", "sharpen", 1, 15);
-  buttons(b, [{ label: "CRISP (HIGH PASS)", fn: () => run("Crisp", RG.fx.crisp) }]);
-  slider(b, "Chroma shift", "ca", 1, 20);
-  buttons(b, [{ label: "CHROMATIC ABERRATION", fn: () => run("Chromatic Aberration", RG.fx.chroma) }]);
+  b = section(FP, "DETAIL", { closed: true, tip: "Clarity, sharpening and lens chroma." });
+  slider(b, "Clarity", "clarity", 1, 100, "Midtone punch.");
+  buttons(b, [{ label: "CLARITY", need: "doc", tip: "Add the clarity layer.", fn: () => run("Clarity", RG.fx.clarity) }]);
+  slider(b, "Crispness", "sharpen", 1, 15, "High-pass sharpening radius.");
+  buttons(b, [{ label: "CRISP", need: "doc", tip: "Add high-pass sharpening.", fn: () => run("Crisp", RG.fx.crisp) }]);
+  slider(b, "Chroma shift", "ca", 1, 20, "Strength of the red/blue lens fringing toward the edges.");
+  buttons(b, [{ label: "CHROMATIC ABERRATION", need: "doc", tip: "Add lens chromatic aberration.", fn: () => run("Chromatic Aberration", RG.fx.chroma) }]);
 
-  b = section(FP, "VIGNETTE · LIGHT LEAK");
-  slider(b, "Vignette", "vigAmt", 1, 100);
-  slider(b, "Softness", "vigSoft", 1, 100);
-  buttons(b, [{ label: "ADD VIGNETTE", fn: () => run("Vignette", RG.fx.vignette) }]);
-  select(b, "Leak", "leakStyle", RG.LEAKS.map((l) => [l.id, l.name]));
-  select(b, "Corner", "leakCorner", RG.CORNERS);
-  slider(b, "Opacity", "leakOp", 1, 100);
-  buttons(b, [{ label: "ADD LIGHT LEAK", fn: () => run("Light Leak", RG.fx.leak) }]);
+  b = section(FP, "VIGNETTE · LIGHT LEAK", { tip: "Darken the edges, or burn light in from a corner." });
+  slider(b, "Vignette", "vigAmt", 1, 100, "Vignette strength.");
+  slider(b, "Softness", "vigSoft", 1, 100, "Vignette feather.");
+  buttons(b, [{ label: "VIGNETTE", need: "doc", tip: "Add the vignette layer.", fn: () => run("Vignette", RG.fx.vignette) }]);
+  select(b, "Leak", "leakStyle", RG.LEAKS.map((l) => [l.id, l.name]), "Light leak color.");
+  select(b, "Corner", "leakCorner", RG.CORNERS, "Where the light comes in.");
+  slider(b, "Opacity", "leakOp", 1, 100, "Leak opacity.");
+  buttons(b, [{ label: "LIGHT LEAK", need: "doc", tip: "Add the light leak layer.", fn: () => run("Light Leak", RG.fx.leak) }]);
 
-  b = section(FP, "DIRT · TAPE · TEXTURE");
-  slider(b, "Dust", "dustAmt", 1, 100);
-  buttons(b, [{ label: "ADD DUST & SCRATCHES", fn: () => run("Dust & Scratches", RG.fx.dust) }]);
-  slider(b, "VHS lines", "vhsOp", 1, 100);
-  buttons(b, [{ label: "ADD VHS LINES", fn: () => run("VHS Lines", RG.fx.vhs) }]);
-  slider(b, "Texture", "texOp", 1, 100);
-  buttons(b, [{ label: "ADD GRUNGE TEXTURE", fn: () => run("Grunge Texture", RG.fx.texture) }]);
-  select(b, "File blend", "texFileBlend", [["overlay", "Overlay"], ["softLight", "Soft Light"], ["multiply", "Multiply"], ["screen", "Screen"], ["hardLight", "Hard Light"]]);
-  slider(b, "File opacity", "texFileOp", 1, 100);
-  buttons(b, [{
-    label: "PLACE MY TEXTURE FILE…", fn: async () => {
-      try {
-        const f = await fs().getFileForOpening({ types: ["jpg", "jpeg", "png", "tif", "tiff", "psd", "webp"] });
-        if (!f) return;
-        const token = await fs().createSessionToken(f);
-        run("Place Texture", (s) => RG.fx.placeTexture(s, token));
-      } catch (e) { RG.toast("Place failed: " + e.message, true); }
-    }
-  }]);
+  b = section(FP, "DIRT · TAPE · TEXTURE", { tip: "Dust, scratches, VHS lines and textures." });
+  slider(b, "Dust", "dustAmt", 1, 100, "Amount of dust and scratches.");
+  buttons(b, [{ label: "DUST & SCRATCHES", need: "doc", tip: "Add the dust and scratches layers.", fn: () => run("Dust & Scratches", RG.fx.dust) }]);
+  slider(b, "VHS lines", "vhsOp", 1, 100, "Strength of the tape lines.");
+  buttons(b, [{ label: "VHS LINES", need: "doc", tip: "Add horizontal tape-noise streaks.", fn: () => run("VHS Lines", RG.fx.vhs) }]);
+  slider(b, "Texture", "texOp", 1, 100, "Strength of the generated paper/concrete texture.");
+  buttons(b, [{ label: "GRUNGE TEXTURE", need: "doc", tip: "Add the generated texture layer.", fn: () => run("Grunge Texture", RG.fx.texture) }]);
+  subhead(b, "YOUR OWN TEXTURE PACK");
+  select(b, "Blend", "texFileBlend", [["overlay", "Overlay"], ["softLight", "Soft Light"], ["multiply", "Multiply"], ["screen", "Screen"], ["hardLight", "Hard Light"]], "How the texture mixes with the art.");
+  slider(b, "Opacity", "texFileOp", 1, 100, "Texture opacity.");
+  buttons(b, [{ label: "PLACE TEXTURE FILE…", need: "doc", tip: "Pick any image (paper, film burn, scan). It's placed as a Smart Object and scaled to cover the canvas.", fn: async () => {
+    try {
+      const f = await fs().getFileForOpening({ types: ["jpg", "jpeg", "png", "tif", "tiff", "psd", "webp"] });
+      if (!f) return;
+      const token = await fs().createSessionToken(f);
+      run("Place Texture", (s) => RG.fx.placeTexture(s, token));
+    } catch (e) { RG.toast("Place failed: " + e.message, true); }
+  } }]);
 
   /* ================================================================
      GRADE
      ================================================================ */
   const GP = pages.GRADE;
-  b = section(GP, "COLOR GRADE");
+  pageHead(GP, "GRADE", "Color grades built from real adjustment layers, plus the one-click RAZOR FINISH.");
+  b = section(GP, "COLOR GRADE", { tip: "Pick a grade. It's built from Curves, Gradient Map, Color Balance, Vibrance and similar layers." });
   const glist = el("div", "glist");
   b.appendChild(glist);
   function renderGrades() {
@@ -439,54 +673,54 @@
       it.appendChild(strip(RG.GRADES[name].sw));
       it.appendChild(el("div", "gn", name));
       it.addEventListener("click", () => { S.grade = name; save(); renderGrades(); });
+      it.addEventListener("dblclick", () => { S.grade = name; save(); renderGrades(); if (meets("doc")) run("Grade", (s) => RG.fx.grade(s)); });
+      hover(it, name + ": " + RG.GRADES[name].layers.map((l) => l.name).join(", ") + "  (double-click to apply)");
       glist.appendChild(it);
     }
   }
   renderGrades();
   controls.grade = renderGrades;
-  slider(b, "Intensity", "gradeInt", 1, 100);
-  hint(b, "Built from real adjustment layers (Curves, Gradient Map, Color Balance, Vibrance…). Open the group to fine-tune.");
-  buttons(b, [{ label: "APPLY GRADE", cls: "primary", fn: () => run("Grade", (s) => RG.fx.grade(s)) }]);
+  slider(b, "Intensity", "gradeInt", 1, 100, "Opacity of the grade group.");
+  buttons(b, [{ label: "APPLY GRADE", cls: "primary", need: "doc", tip: "Add the selected grade.", fn: () => run("Grade", (s) => RG.fx.grade(s)) }]);
 
-  b = section(GP, "RAZOR FINISH  ·  ONE CLICK");
+  b = section(GP, "RAZOR FINISH", { hero: true, badge: "1-CLICK", tip: "Run the whole finishing chain in one step." });
   const chain = [["grade", "Color grade"], ["clarity", "Clarity"], ["crisp", "Crisp high-pass"], ["glow", "Glow + bloom"], ["halation", "Halation"], ["chroma", "Chromatic aberration"], ["leak", "Light leak"], ["vignette", "Vignette"], ["texture", "Grunge texture"], ["grain", "Film grain"], ["dust", "Dust & scratches"], ["vhs", "VHS lines"]];
-  chain.forEach((c, i) => check(b, (i + 1) + ".  " + c[1], "fin_" + c[0]));
-  hint(b, "Runs in this order, using the FINISH tab settings.");
+  chain.forEach((c, i) => check(b, String(i + 1).padStart(2, "0") + "   " + c[1], "fin_" + c[0], "Include " + c[1].toLowerCase() + " in the chain. It uses the FINISH tab settings."));
   buttons(b, [
-    { label: "RAZOR FINISH", cls: "primary big", fn: () => run("RAZOR FINISH", RG.fx.razorFinish) },
-    { label: "BEFORE / AFTER", fn: () => run("Before / After", RG.fx.toggleFinish, { noHistory: true }) }
+    { label: "RAZOR FINISH", cls: "primary big", need: "doc", tip: "Run every ticked step as one undo step.", fn: () => run("RAZOR FINISH", RG.fx.razorFinish) },
+    { label: "BEFORE / AFTER", need: "doc", tip: "Toggle the whole FINISH group on and off.", fn: () => run("Before / After", RG.fx.toggleFinish, { noHistory: true, quiet: true }) }
   ]);
 
   /* ================================================================
-     OUTPUT
+     EXPORT
      ================================================================ */
-  const OP = pages.OUTPUT;
-  b = section(OP, "NEW COVER");
-  select(b, "Canvas", "newSize", [["3000", "3000 × 3000 (streaming)"], ["4000", "4000 × 4000 (print / vinyl)"], ["1400", "1400 × 1400 (podcast)"], ["1080", "1080 × 1080 (social)"]]);
-  buttons(b, [{ label: "CREATE NEW COVER", fn: () => run("New Cover", RG.fx.newCover, { noDoc: true }) }]);
+  const OP = pages.EXPORT;
+  pageHead(OP, "EXPORT", "Start a new cover at the right size and export it ready for delivery.");
+  b = section(OP, "NEW COVER", { tip: "A new square canvas at 300 ppi." });
+  select(b, "Canvas", "newSize", [["3000", "3000 × 3000 (streaming)"], ["4000", "4000 × 4000 (print / vinyl)"], ["1400", "1400 × 1400 (podcast)"], ["1080", "1080 × 1080 (social)"]], "Canvas size.");
+  buttons(b, [{ label: "CREATE NEW COVER", tip: "Create the new document.", fn: () => run("New Cover", RG.fx.newCover, { noDoc: true }) }]);
 
-  b = section(OP, "EXPORT");
-  select(b, "Size", "exportSize", [["3000", "3000 px (Spotify / Apple Music / DistroKid)"], ["1400", "1400 px"], ["1080", "1080 px (Instagram)"], ["0", "Original size"]]);
-  select(b, "Format", "exportFmt", [["jpg", "JPG, max quality"], ["png", "PNG"]]);
-  hint(b, "Exports a flattened 8-bit sRGB copy. Your PSD is not changed.");
-  buttons(b, [{
-    label: "EXPORT COVER", cls: "primary", fn: async () => {
-      try {
-        const ext = S.exportFmt === "png" ? "png" : "jpg";
-        const f = await fs().getFileForSaving("cover_" + (S.exportSize === "0" ? "full" : S.exportSize) + "." + ext, { types: [ext] });
-        if (!f) return;
-        run("Export", (s) => RG.fx.exportCover(s, f), { noHistory: true });
-      } catch (e) { RG.toast("Export failed: " + e.message, true); }
-    }
-  }]);
+  b = section(OP, "EXPORT COVER", { hero: true, tip: "A flattened 8-bit sRGB copy. Your PSD is not touched." });
+  select(b, "Size", "exportSize", [["3000", "3000 px (Spotify / Apple Music / DistroKid)"], ["1400", "1400 px"], ["1080", "1080 px (Instagram)"], ["0", "Original size"]], "Output width.");
+  select(b, "Format", "exportFmt", [["jpg", "JPG, max quality"], ["png", "PNG"]], "File format.");
+  buttons(b, [{ label: "EXPORT", cls: "primary big", need: "doc", tip: "Choose where to save, then export.", fn: async () => {
+    try {
+      const ext = S.exportFmt === "png" ? "png" : "jpg";
+      const f = await fs().getFileForSaving("cover_" + (S.exportSize === "0" ? "full" : S.exportSize) + "." + ext, { types: [ext] });
+      if (!f) return;
+      run("Export", (s) => RG.fx.exportCover(s, f), { noHistory: true });
+    } catch (e) { RG.toast("Export failed: " + e.message, true); }
+  } }]);
 
-  b = section(OP, "ABOUT");
-  hint(b, "RAZOR GRIT v" + RG.VERSION + ". Grunge type, kinetic type, final-touch overlays and color grades for album art. Designed for Haider Raza.");
-  buttons(b, [{ label: "RESET ALL SETTINGS", cls: "small", fn: () => { S = Object.assign({}, RG.DEFAULTS); save(); refreshAll(); RG.toast("Settings reset"); } }]);
+  b = section(OP, "ABOUT", { closed: true });
+  hint(b, "RAZOR GRIT v" + RG.VERSION + ". Auto-fit type, grunge, kinetic type, finishing overlays and color grades for album art. Designed for Haider Raza.");
+  buttons(b, [{ label: "RESET ALL SETTINGS", cls: "small", tip: "Restore every slider to its default.", fn: () => { S = Object.assign({}, RG.DEFAULTS); save(); refreshAll(); paintModeHints(); RG.toast("Settings reset"); } }]);
 
   /* ---------- boot ---------- */
   renderChips();
   renderGrid();
   renderBox();
-  show(TABS.indexOf(current) >= 0 ? current : "LOOKS");
+  applyHelp();
+  show(TABS.some((t) => t[0] === current) ? current : "TYPE");
+  updateContext();
 })();

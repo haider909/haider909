@@ -6,12 +6,18 @@
   "use strict";
   const RG = (window.RG = window.RG || {});
 
-  RG.VERSION = "2.0.0";
+  RG.VERSION = "2.1.0";
 
   /* ---------------------------------------------------------------- */
   RG.DEFAULTS = {
     // TYPE
     text: "HAIDER RAZA", font: "Impact", size: 220, tracking: 60, color: "F2EDE4", caps: true,
+    font2: "Arial-BoldMT", color2: "F2EDE4", tracking2: 400,
+    // AUTO-FIT
+    fitText: "NIGHT\nDRIVE", fitMode: "stack", fitArea: "canvas", fitMargin: 8, fitAlign: "center", fitVAlign: "middle",
+    fitGap: 3, fitVertical: false, fitLive: true,
+    // LAYOUT
+    layout: "classic", layArtist: "HAIDER RAZA", layTitle: "NIGHT\nDRIVE", laySub: "PROD. HAIDER RAZA",
     erosion: 40, rough: 30, texture: 25,
     glowColor: "FF2A2A", glowRad: 30,
     styStroke: true, styStrokeW: 4, styStrokeC: "000000",

@@ -1,12 +1,20 @@
-# RAZOR GRIT 2.0 — by Haider Raza
+# RAZOR GRIT 2.1 — by Haider Raza
 
 **Looks · Grunge Type · Kinetic Type · Final Touch · Color Grade · Export**
 
 A Photoshop panel plugin for album cover design, designed and named for **Haider Raza**, album cover designer and music producer.
 
-![Razor Grit panel](docs/panel-looks.png)
+![Razor Grit panel](docs/panel-type.png)
 
 ---
+
+## What's new in 2.1
+| | |
+|---|---|
+| **AUTO-FIT TYPE** | Type anything and it sizes itself into the area you choose: the whole canvas, a third, a half or **your own marquee selection**. **STACK** makes every line the same width (the classic album title block), **FIT** scales the text as large as it goes, and **STRETCH** fills the box exactly. Margin, alignment, line gap and vertical text are all adjustable. |
+| **Live re-fit** | Edit the words with the Type tool. When you commit, the text re-fits to the same box. |
+| **SMART LAYOUT** | Artist, title and credit placed into one of 8 cover layouts in one click: Classic, Center Stack, Bottom Block, Top Heavy, Side Vertical, Full Bleed, Center Band and Corners. |
+| **New UI** | A dark, grungy theme with a distressed logo, grain texture and icon tabs. A context bar shows which layer is selected, and buttons dim when they can't run on it. Every control explains itself when you hover over it. You also get a help toggle, an Undo button, look search, favorites and section open/closed states that are remembered. |
 
 ## What's new in 2.0
 | | |
@@ -27,7 +35,7 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 **Requires Photoshop 2023 (v24) or newer.** For older versions, use the classic script in [`legacy/`](legacy/RazorGrit.jsx).
 
 ### Option A: double-click install
-1. Double-click **`dist/RazorGrit-2.0.0.ccx`**. Creative Cloud opens and installs it.
+1. Double-click **`dist/RazorGrit-2.1.0.ccx`**. Creative Cloud opens and installs it.
 2. In Photoshop: **Plugins › Razor Grit › Razor Grit**. Dock the panel wherever you like.
 
 > If Creative Cloud refuses an unsigned package, use Option B, or open the `plugin/` folder in UXP Developer Tool and choose **Package**, which produces a `.ccx` Creative Cloud accepts.
@@ -44,7 +52,7 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 | Tab | Tools |
 |---|---|
 | **LOOKS** | 22 built-in looks plus your own. Click a look to see its recipe, double-click to apply. **Strength** sets the look group's opacity. **Also style the selected type layer** adds the look's type FX, such as grunge or RGB split. **Load settings** copies a look into the sliders so you can tweak it. |
-| **TYPE** | Create Type (PostScript font name, px size, tracking, hex color, caps, `\|` for a new line) · **Grunge** (erosion mask, rough edges, ink texture) · **Neon Glow** · **Type Styles** (live stroke, drop shadow, outer glow) |
+| **TYPE** | **Auto-Fit Type** (stack / fit / stretch into canvas, thirds, halves or your selection; live re-fit) · **Smart Layout** (8 cover layouts) · Fonts & Color (title + artist/credit fonts) · Create Type (PostScript font name, px size, tracking, hex color, caps, `\|` for a new line) · **Grunge** (erosion mask, rough edges, ink texture) · **Neon Glow** · **Type Styles** (live stroke, drop shadow, outer glow) |
 | **MOTION** | **Echo trail** (copies, offset, shrink, rotate, fade, hollow outlines, tint, long shadow) · Motion Smear · Warp (12 styles, live) · RGB Split · Slice Glitch · Zoom Burst |
 | **FINISH** | Film Grain (Smart Filter) · Glow + Bloom · Halation · Clarity · Crisp (High Pass) · Chromatic Aberration · Vignette · Light Leak (6 colors, any corner) · Dust & Scratches · VHS Lines · Grunge Texture · **Place my texture file…** (your own texture packs, scaled to cover the canvas) |
 | **GRADE** | 18 color grades built from adjustment layers · **RAZOR FINISH** (a 12-step chain you choose) · **Before / After** |
@@ -68,7 +76,7 @@ Teal & Orange · Faded Film · Midnight Blue · Blood Noir · Sepia Dust · Acid
 
 ## Typical workflow
 1. **OUTPUT › Create new cover** at 3000 × 3000, then build the artwork.
-2. **TYPE › Create type layer**, then **Grunge it**.
+2. **TYPE › Auto-Fit Type**: type the title and press **SET TYPE**. Or use **Smart Layout** for artist, title and credit together. Then **Grunge it**.
 3. With the type selected, **MOTION › Echo** with hollow outlines, then a little **RGB split**.
 4. **LOOKS ›** pick a look, double-click it, and adjust **Strength**.
 5. **OUTPUT › Export cover**.
@@ -81,15 +89,16 @@ razor-grit/
 ├── plugin/                 UXP plugin (load this folder in UXP Developer Tool)
 │   ├── manifest.json
 │   ├── index.html, styles.css
-│   ├── icons/
+│   ├── icons/, img/        plugin icons; logo, grain, tab icons
 │   └── js/
 │       ├── looks.js        defaults, grades, light leaks, LOOKS library
 │       ├── ps.js           Photoshop engine (batchPlay, modal runner, history)
 │       ├── effects.js      all effects, the look runner, export
+│       ├── autofit.js      auto-fit type engine, smart layouts, live re-fit
 │       └── ui.js           panel UI, saved settings, user looks
-├── dist/RazorGrit-2.0.0.ccx
+├── dist/RazorGrit-2.1.0.ccx
 ├── legacy/RazorGrit.jsx    v1 ScriptUI version for Photoshop CS6–2022
-├── tools/                  build.sh, smoke.js (mocked test run), preview.html, make_icons.py
+├── tools/                  build.sh, smoke.js (mocked test run), preview.html + shots.js, make_icons.py, make_assets.py
 └── docs/                   panel screenshots
 ```
 

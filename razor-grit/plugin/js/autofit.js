@@ -1,0 +1,311 @@
+/* ======================================================================
+   RAZOR GRIT — AUTO-FIT TYPE + SMART LAYOUTS
+   Type anything: it sizes and sets itself into the box you choose.
+   (c) Haider Raza
+   ====================================================================== */
+(function () {
+  "use strict";
+  const RG = window.RG;
+  const P = RG.ps;
+  const { clamp, hex } = P;
+  const MC = () => P.constants.AnchorPosition.MIDDLECENTER;
+
+  RG.FIT_AREAS = [
+    ["canvas", "Whole canvas"],
+    ["selection", "My marquee selection"],
+    ["top", "Top third"],
+    ["middle", "Middle third"],
+    ["bottom", "Bottom third"],
+    ["tophalf", "Top half"],
+    ["bottomhalf", "Bottom half"]
+  ];
+
+  /* ---------- geometry ---------- */
+  const box = (l, t, r, b) => ({ l, t, r, b, w: r - l, h: b - t });
+  function lb(layer) {
+    const b = layer.boundsNoEffects || layer.bounds;
+    return box(Number(b.left), Number(b.top), Number(b.right), Number(b.bottom));
+  }
+  async function selectionBox() {
+    try {
+      const r = await P.bp({ _obj: "get", _target: [{ _property: "selection" }, { _ref: "document", _enum: "ordinal", _value: "targetEnum" }] });
+      const s = r[0] && r[0].selection;
+      if (!s || s.left == null) return null;
+      const v = (x) => (x && x._value != null ? x._value : Number(x));
+      const bx = box(v(s.left), v(s.top), v(s.right), v(s.bottom));
+      return bx.w > 2 && bx.h > 2 ? bx : null;
+    } catch (e) { return null; }
+  }
+  async function areaBox(area, marginPct) {
+    const W = P.W(), H = P.H();
+    const m = Math.min(W, H) * (clamp(marginPct, 0, 40) / 100);
+    if (area === "selection") {
+      const sb = await selectionBox();
+      if (!sb) throw new Error("Draw a marquee selection first (M), or pick another Fit area.");
+      return sb;
+    }
+    const f = { canvas: [0, 0, 1, 1], top: [0, 0, 1, 1 / 3], middle: [0, 1 / 3, 1, 2 / 3], bottom: [0, 2 / 3, 1, 1], tophalf: [0, 0, 1, 0.5], bottomhalf: [0, 0.5, 1, 1] }[area] || [0, 0, 1, 1];
+    return box(f[0] * W + m, f[1] * H + m, f[2] * W - m, f[3] * H - m);
+  }
+  const fracBox = (fr) => box(fr[0] * P.W(), fr[1] * P.H(), fr[2] * P.W(), fr[3] * P.H());
+
+  /* ---------- text creation ---------- */
+  async function makeText(txt, o) {
+    const res = Number(P.doc().resolution) || 72;
+    const pt = ((o.sizePx || 200) * 72) / res;
+    const content = String(txt);
+    await P.bp({
+      _obj: "make",
+      _target: [{ _ref: "textLayer" }],
+      using: {
+        _obj: "textLayer",
+        textKey: content,
+        textClickPoint: { _obj: "paint", horizontal: P.pct(50), vertical: P.pct(50) },
+        antiAlias: { _enum: "antiAliasType", _value: "antiAliasSharp" },
+        textStyleRange: [{
+          _obj: "textStyleRange", from: 0, to: content.length,
+          textStyle: {
+            _obj: "textStyle",
+            fontPostScriptName: o.font || "Impact",
+            size: { _unit: "pointsUnit", _value: pt },
+            tracking: Math.round(o.tracking || 0),
+            autoLeading: false,
+            leading: { _unit: "pointsUnit", _value: pt * (o.leading || 0.95) },
+            fontCaps: { _enum: "fontCaps", _value: o.caps ? "allCaps" : "normal" },
+            color: P.rgb(hex(o.color || "FFFFFF"))
+          }
+        }],
+        paragraphStyleRange: [{
+          _obj: "paragraphStyleRange", from: 0, to: content.length,
+          paragraphStyle: { _obj: "paragraphStyle", align: { _enum: "alignmentType", _value: o.align === "left" ? "left" : o.align === "right" ? "right" : "center" } }
+        }]
+      }
+    });
+    const l = P.active();
+    if (o.name) l.name = o.name;
+    return l;
+  }
+
+  /* scale with a fallback: Photoshop caps type at 1296 pt, so if a text
+     layer can't grow any further it is wrapped in a Smart Object (still
+     editable by double-clicking) and scaled the rest of the way. */
+  async function scaleBy(l, fx, fy) {
+    const b0 = lb(l);
+    await l.scale(fx * 100, fy * 100, MC());
+    const b1 = lb(l);
+    const gotX = b1.w / b0.w, gotY = b1.h / b0.h;
+    if (Math.abs(gotX / fx - 1) > 0.02 || Math.abs(gotY / fy - 1) > 0.02) {
+      await P.selectLayer(l);
+      await P.F.toSmart();
+      const so = P.active();
+      so.name = l.name;
+      await so.scale((fx / gotX) * 100, (fy / gotY) * 100, MC());
+      return so;
+    }
+    return l;
+  }
+
+  async function place(l, bx, align, valign) {
+    const b = lb(l);
+    const dx = align === "left" ? bx.l - b.l : align === "right" ? bx.r - b.r : (bx.l + bx.r) / 2 - (b.l + b.r) / 2;
+    const dy = valign === "top" ? bx.t - b.t : valign === "bottom" ? bx.b - b.b : (bx.t + bx.b) / 2 - (b.t + b.b) / 2;
+    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) await l.translate(dx, dy);
+  }
+
+  /* fit one layer into a box. mode: fit (keep proportions) | fill (stretch to fill) */
+  async function fitLayer(l, bx, o) {
+    const b = lb(l);
+    if (b.w < 1 || b.h < 1) throw new Error("That layer is empty.");
+    if (o.mode === "fill") l = await scaleBy(l, bx.w / b.w, bx.h / b.h);
+    else {
+      const f = Math.min(bx.w / b.w, bx.h / b.h);
+      l = await scaleBy(l, f, f);
+    }
+    await place(l, bx, o.align, o.valign);
+    return l;
+  }
+
+  /* justified stack: every line the same width, stacked, block fitted to box */
+  async function stackLayers(layers, bx, o) {
+    const gapF = clamp(o.gap == null ? 3 : o.gap, 0, 40) / 100;
+    for (let i = 0; i < layers.length; i++) {
+      const b = lb(layers[i]);
+      const f = bx.w / b.w;
+      layers[i] = await scaleBy(layers[i], f, f);
+    }
+    let hs = layers.map((l) => lb(l).h);
+    let gap = bx.w * gapF;
+    let total = hs.reduce((a, c) => a + c, 0) + gap * (layers.length - 1);
+    if (total > bx.h) {
+      const f = bx.h / total;
+      for (let i = 0; i < layers.length; i++) layers[i] = await scaleBy(layers[i], f, f);
+      hs = layers.map((l) => lb(l).h);
+      gap *= f;
+      total = hs.reduce((a, c) => a + c, 0) + gap * (layers.length - 1);
+    }
+    let y = o.valign === "top" ? bx.t : o.valign === "bottom" ? bx.b - total : bx.t + (bx.h - total) / 2;
+    for (const l of layers) {
+      const b = lb(l);
+      const dx = o.align === "left" ? bx.l - b.l : o.align === "right" ? bx.r - b.r : (bx.l + bx.r) / 2 - (b.l + b.r) / 2;
+      await l.translate(dx, y - b.t);
+      y += b.h + gap;
+    }
+    return layers;
+  }
+
+  const splitLines = (t) => String(t || "").split(/\r\n|\r|\n|\|/).map((x) => x.trim()).filter(Boolean);
+  const styleFrom = (s, role) =>
+    role === "title" || !role
+      ? { font: s.font, color: s.color, tracking: s.tracking, caps: s.caps }
+      : { font: s.font2, color: s.color2, tracking: s.tracking2, caps: s.caps };
+
+  /* ---------- live re-fit registry ---------- */
+  const REG = new Map(); // layerId -> { kind: "single"|"stack", groupId?, box, mode, align, valign, gap, rotate }
+  RG.fitRegistry = REG;
+
+  async function setOne(text, bx, o, style, name) {
+    let created = [];
+    if (o.mode === "stack") {
+      const lines = splitLines(text);
+      if (!lines.length) throw new Error("Type something first.");
+      for (const ln of lines) created.push(await makeText(ln, Object.assign({}, style, { sizePx: 200, align: o.align, name: ln })));
+      created = await stackLayers(created, bx, o);
+      const g = await P.doc().createLayerGroup({ name, fromLayers: created });
+      for (const l of created) REG.set(l.id, Object.assign({ kind: "stack", groupId: g.id, box: bx }, o));
+      return g;
+    }
+    const lines = splitLines(text);
+    if (!lines.length) throw new Error("Type something first.");
+    let l = await makeText(lines.join("\r"), Object.assign({}, style, { sizePx: 200, align: o.align, name }));
+    if (o.rotate) await l.rotate(o.rotate, MC());
+    l = await fitLayer(l, bx, o);
+    REG.set(l.id, Object.assign({ kind: "single", box: bx }, o));
+    return l;
+  }
+
+  async function keepUnderFinish(l) {
+    const fin = P.findFinish();
+    if (fin && l) await P.moveAfter(l, fin);
+  }
+
+  /* AUTO-FIT: the main "type anything" action */
+  async function autoFit(s) {
+    const bx = await areaBox(s.fitArea, s.fitMargin);
+    const o = { mode: s.fitMode, align: s.fitAlign, valign: s.fitVAlign, gap: s.fitGap, rotate: s.fitVertical ? -90 : 0 };
+    const name = "AUTO-FIT // " + splitLines(s.fitText).join(" ").slice(0, 30);
+    const out = await setOne(s.fitText, bx, o, styleFrom(s, "title"), name);
+    await keepUnderFinish(out);
+    await P.deselect();
+    await P.selectLayer(out);
+  }
+
+  function findById(id, list) {
+    for (const l of list || P.doc().layers) {
+      if (l.id === id) return l;
+      if (l.layers) { const f = findById(id, l.layers); if (f) return f; }
+    }
+    return null;
+  }
+
+  /* re-fit the selected layer(s) — after editing text, or to any new area */
+  async function refit(s, useCurrentSettings) {
+    const sel = P.doc().activeLayers.slice();
+    if (!sel.length) throw new Error("Select a text layer or an AUTO-FIT group.");
+    for (const l of sel) await refitLayer(s, l, useCurrentSettings);
+  }
+  async function refitLayer(s, l, useCurrent) {
+    let spec = REG.get(l.id);
+    if (P.isGroup(l)) {
+      const kids = (l.layers || []).filter((k) => P.isText(k) || P.isSmart(k));
+      if (!kids.length) throw new Error("That group has no text layers.");
+      spec = REG.get(kids[0].id);
+      const o = useCurrent || !spec
+        ? { mode: "stack", align: s.fitAlign, valign: s.fitVAlign, gap: s.fitGap, box: await areaBox(s.fitArea, s.fitMargin) }
+        : spec;
+      kids.sort((a, b) => lb(a).t - lb(b).t);
+      const out = await stackLayers(kids, o.box, o);
+      for (const k of out) REG.set(k.id, Object.assign({}, o, { kind: "stack", groupId: l.id }));
+      return;
+    }
+    if (spec && spec.kind === "stack" && !useCurrent) {
+      const g = findById(spec.groupId);
+      if (g) return refitLayer(s, g, false);
+    }
+    const o = useCurrent || !spec
+      ? { mode: s.fitMode === "stack" ? "fit" : s.fitMode, align: s.fitAlign, valign: s.fitVAlign, box: await areaBox(s.fitArea, s.fitMargin) }
+      : spec;
+    const out = await fitLayer(l, o.box, o);
+    REG.set(out.id, Object.assign({}, o, { kind: "single" }));
+  }
+
+  /* ---------- SMART LAYOUTS (artist + title + subtitle) ---------- */
+  RG.LAYOUTS = [
+    { id: "classic", name: "Classic", desc: "Artist small on top, title stacked big at the bottom.", items: [
+      { role: "artist", box: [0.12, 0.05, 0.88, 0.11], mode: "fit" },
+      { role: "title", box: [0.06, 0.6, 0.94, 0.89], mode: "stack" },
+      { role: "sub", box: [0.3, 0.915, 0.7, 0.95], mode: "fit" } ] },
+    { id: "center", name: "Center Stack", desc: "Title stacked in the middle, artist above, credit below.", items: [
+      { role: "artist", box: [0.25, 0.2, 0.75, 0.255], mode: "fit" },
+      { role: "title", box: [0.1, 0.29, 0.9, 0.71], mode: "stack" },
+      { role: "sub", box: [0.32, 0.745, 0.68, 0.78], mode: "fit" } ] },
+    { id: "block", name: "Bottom Block", desc: "Left-aligned title block in the lower left, like an editorial poster.", items: [
+      { role: "sub", box: [0.06, 0.05, 0.36, 0.08], mode: "fit", align: "left" },
+      { role: "artist", box: [0.06, 0.53, 0.46, 0.58], mode: "fit", align: "left" },
+      { role: "title", box: [0.06, 0.61, 0.72, 0.94], mode: "stack", align: "left", valign: "bottom" } ] },
+    { id: "heavy", name: "Top Heavy", desc: "Huge stacked title across the top half.", items: [
+      { role: "title", box: [0.04, 0.04, 0.96, 0.47], mode: "stack", valign: "top" },
+      { role: "sub", box: [0.05, 0.9, 0.36, 0.94], mode: "fit", align: "left" },
+      { role: "artist", box: [0.55, 0.89, 0.95, 0.95], mode: "fit", align: "right" } ] },
+    { id: "vertical", name: "Side Vertical", desc: "Title runs up the left edge.", items: [
+      { role: "title", box: [0.03, 0.05, 0.2, 0.95], mode: "fit", rotate: -90 },
+      { role: "artist", box: [0.55, 0.06, 0.95, 0.12], mode: "fit", align: "right" },
+      { role: "sub", box: [0.6, 0.9, 0.95, 0.94], mode: "fit", align: "right" } ] },
+    { id: "bleed", name: "Full Bleed", desc: "Title stretched edge to edge. Great under a texture or blend mode.", items: [
+      { role: "title", box: [0.02, 0.02, 0.98, 0.98], mode: "fill" },
+      { role: "artist", box: [0.3, 0.465, 0.7, 0.535], mode: "fit" } ] },
+    { id: "band", name: "Center Band", desc: "Title stretched into a band across the middle.", items: [
+      { role: "artist", box: [0.3, 0.33, 0.7, 0.38], mode: "fit" },
+      { role: "title", box: [0.03, 0.4, 0.97, 0.6], mode: "fill" },
+      { role: "sub", box: [0.35, 0.62, 0.65, 0.66], mode: "fit" } ] },
+    { id: "corners", name: "Corners", desc: "Artist top left, credit top right, title bottom right.", items: [
+      { role: "artist", box: [0.05, 0.05, 0.45, 0.11], mode: "fit", align: "left", valign: "top" },
+      { role: "sub", box: [0.6, 0.05, 0.95, 0.09], mode: "fit", align: "right", valign: "top" },
+      { role: "title", box: [0.38, 0.66, 0.95, 0.95], mode: "stack", align: "right", valign: "bottom" } ] }
+  ];
+
+  async function buildLayout(s) {
+    const lay = RG.LAYOUTS.find((x) => x.id === s.layout) || RG.LAYOUTS[0];
+    const texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub };
+    if (!splitLines(texts.title).length) throw new Error("Type a title first.");
+    const made = [];
+    for (const it of lay.items) {
+      const t = texts[it.role];
+      if (!splitLines(t).length) continue;
+      const o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
+      const nm = (it.role === "title" ? "TITLE" : it.role === "artist" ? "ARTIST" : "CREDIT") + " // " + splitLines(t).join(" ").slice(0, 24);
+      made.push(await setOne(t, fracBox(it.box), o, styleFrom(s, it.role === "title" ? "title" : "other"), nm));
+    }
+    const g = await P.doc().createLayerGroup({ name: "LAYOUT // " + lay.name, fromLayers: made });
+    await keepUnderFinish(g);
+    await P.selectLayer(g);
+  }
+
+  /* ---------- live mode: re-fit automatically after you edit the text ---------- */
+  let timer = null;
+  function onEvent(evt, desc) {
+    try {
+      if (RG.busy || !RG.getS || !RG.getS().fitLive) return;
+      const t = desc && desc._target && desc._target[0];
+      if (!t || t._ref !== "textLayer") return;
+      const l = P.doc().activeLayers[0];
+      if (!l || !REG.has(l.id)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        P.run("Auto-Fit (live)", () => refitLayer(RG.getS(), l, false), { quiet: true });
+      }, 350);
+    } catch (e) {}
+  }
+  try { P.action.addNotificationListener(["set"], onEvent); } catch (e) {}
+
+  RG.fit = { makeText, fitLayer, stackLayers, areaBox, autoFit, refit, buildLayout, splitLines, lb };
+})();

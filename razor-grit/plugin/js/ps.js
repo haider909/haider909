@@ -363,7 +363,7 @@
         },
         { commandName: "Razor Grit: " + label }
       );
-      RG.toast(label + " applied");
+      if (!opts.quiet) RG.toast(label + " applied");
     } catch (e) {
       console.error(e);
       RG.toast(label + ": " + (e.message || e), true);
