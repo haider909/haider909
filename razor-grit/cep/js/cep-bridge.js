@@ -57,7 +57,7 @@
     echo: req("echo"), smear: req("smear"), warp: req("warp"), rgbSplit: req("rgb"), slice: req("slice"), zoom: req("zoom"),
     grain: req("grain"), glow: req("glow"), halation: req("halation"), clarity: req("clarity"), crisp: req("sharpen"),
     chroma: req("ca"), vignette: req("vignette"), leak: req("leak"), dust: req("dust"), vhs: req("vhs"), texture: req("texture"),
-    grade: req("grade"), razorFinish: req("all"), toggleFinish: req("toggle"), newCover: req("newcover"),
+    grade: req("grade"), razorFinish: req("all"), subject: req("subject"), setStrength: req("opacity"), toggleFinish: req("toggle"), newCover: req("newcover"),
     placeTexture: (s, token) => req("placetex", { texturePath: token })(s),
     exportCover: (s, f) => req("exportjpg", { exportPath: f.nativePath })(s),
     applyLook: (s, look, opts) => {
@@ -69,14 +69,14 @@
   RG.fit = { autoFit: req("autofit"), refit: (s) => req("refit")(s), buildLayout: req("layout") };
 
   /* ---------- context (polled from Photoshop) ---------- */
-  let ctx = { doc: false, kind: "", name: "" };
+  let ctx = { doc: false, kind: "", name: "", subject: false };
   const listeners = [];
   const notify = () => listeners.forEach((f) => { try { f(); } catch (e) {} });
   async function poll() {
     if (RG.busy) return;
     const r = await evalScript("RG_context()");
-    const next = !r || /^ERR|EvalScript error/.test(r) ? { doc: false, kind: "", name: "" } : { doc: true, kind: r.split("\t")[0], name: r.split("\t").slice(1).join("\t") };
-    const changed = next.doc !== ctx.doc || next.kind !== ctx.kind || next.name !== ctx.name;
+    const next = !r || /^ERR|EvalScript error/.test(r) ? { doc: false, kind: "", name: "" } : { doc: true, kind: r.split("\t")[0], name: r.split("\t")[1] || "", subject: r.split("\t")[2] === "1" };
+    const changed = next.doc !== ctx.doc || next.kind !== ctx.kind || next.name !== ctx.name || next.subject !== ctx.subject;
     ctx = next;
     if (changed) notify();
   }
@@ -88,6 +88,8 @@
   async function run(label, fn, opts) {
     opts = opts || {};
     if (RG.busy) return;
+    const replace = !!(opts.replace || RG.replaceNext);
+    RG.replaceNext = false;
     let r;
     try { r = await fn(); } catch (e) { RG.toast(label + ": " + (e.message || e), true); return; }
     if (!r || !r.act) return;
@@ -96,7 +98,7 @@
     RG.busy = true;
     RG.setBusy && RG.setBusy(true, label);
     try {
-      const res = await evalScript("RG_run(" + JSON.stringify(r.act) + "," + JSON.stringify(r.s || {}) + ")");
+      const res = await evalScript("RG_run(" + JSON.stringify(r.act) + "," + JSON.stringify(r.s || {}) + "," + (replace ? "true" : "false") + ")");
       if (res === "OK") { if (!opts.quiet) RG.toast(label + " applied"); }
       else if (/^EvalScript error/.test(res) || res === "") RG.toast(label + ": the engine didn't load. Restart Photoshop, then reopen the panel.", true);
       else RG.toast(label + ": " + res.replace(/^ERR:/, ""), true);
@@ -109,6 +111,7 @@
   }
 
   const layerOf = () => (ctx.doc && ctx.kind && ctx.kind !== "none" ? { name: ctx.name, _kind: ctx.kind, isBackgroundLayer: ctx.kind === "background" } : null);
+  RG.hasSubject = () => ctx.subject;
   RG.ps = {
     app: { get activeDocument() { if (!ctx.doc) return null; const l = layerOf(); return { activeLayers: l ? [l] : [] }; } },
     isText: (l) => l._kind === "text", isGroup: (l) => l._kind === "group", isSmart: (l) => l._kind === "smart",

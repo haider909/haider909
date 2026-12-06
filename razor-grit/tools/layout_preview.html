@@ -19,7 +19,7 @@
 <script>window.RG = {};</script>
 <script src="../dist/RazorGrit-Panel-2.1/RazorGrit/js/data.js"></script>
 <script>
-const S = { layArtist: "HAIDER RAZA", layTitle: "NIGHT\nDRIVE", laySub: "PROD. HAIDER RAZA", layExtra: "VOL. 01 / 2026",
+const S = { layArtist: "HAIDER RAZA", layTitle: "NIGHT\nDRIVE", laySub: "PROD. HAIDER RAZA", layExtra: "VOL. 01 / 2026", layGrit: 50,
   color: "F2EDE4", color2: "F2EDE4", layAccent: "E8282B", tracking: 20, tracking2: 400, fitGap: 3 };
 const TITLE_FONT = '900 200px "Inter Display Black", "Inter Display", Inter', OTHER_FONT = '700 200px Inter';
 const N = 1000, SF = N / 3000;
@@ -27,11 +27,11 @@ const split = (t) => String(t || "").split(/\r\n|\r|\n|\|/).map((x) => x.trim())
 function col(c, role) { c = c || (role === "title" ? "main" : "other"); return "#" + ({ main: S.color, other: S.color2, accent: S.layAccent, dark: "0A0A0A", paper: "F1EBDD" }[c] || c); }
 
 // draw text into an offscreen canvas, return it with the ink bounding box
-function textImg(lines, role, color, align, outlinePx) {
+function textImg(lines, role, color, align, outlinePx, tracking) {
   const c = document.createElement("canvas"); c.width = 4200; c.height = 260 * lines.length + 200;
   const x = c.getContext("2d");
   x.font = role === "title" ? TITLE_FONT : OTHER_FONT;
-  x.letterSpacing = ((role === "title" ? S.tracking : S.tracking2) / 1000 * 200) + "px";
+  x.letterSpacing = ((tracking != null ? tracking : role === "title" ? S.tracking : S.tracking2) / 1000 * 200) + "px";
   x.textBaseline = "alphabetic"; x.textAlign = align; x.fillStyle = color; x.strokeStyle = color; x.lineJoin = "round";
   const ax = align === "left" ? 60 : align === "right" ? 4140 : 2100;
   lines.forEach((ln, i) => {
@@ -62,74 +62,128 @@ function put(ctx, img, bx, o) {
   return { l: cx - w / 2, t: cy - h / 2, w, h };
 }
 function drawText(main, it, txt, bx) {
-  if (!it.tape) return drawText0(main, it, txt, bx);
+  // every text item renders on its own layer so grit (mask) and tape can be applied like in Photoshop
   const lay = document.createElement("canvas"); lay.width = N; lay.height = N;
-  const r = drawText0(lay.getContext("2d"), it, txt, bx);
-  const px = r.h * 0.32, py = r.h * 0.2;
-  main.fillStyle = col(it.tape); main.fillRect(r.l - px, r.t - py, r.w + 2 * px, r.h + 2 * py);
+  const lc = lay.getContext("2d");
+  const r = drawText0(lc, it, txt, bx);
+  if (it.grit && S.layGrit > 0) {
+    const amt = it.grit * S.layGrit / 50;
+    lc.globalCompositeOperation = "destination-out";
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < amt * 45; k++) {
+      const x = r.l + rnd() * r.w, y = r.t + rnd() * r.h, rad = 0.5 + Math.pow(rnd(), 3) * 5;
+      lc.globalAlpha = 0.5 + rnd() * 0.5;
+      lc.beginPath(); lc.ellipse(x, y, rad * (1 + rnd() * 2), rad, rnd() * 3, 0, Math.PI * 2); lc.fill();
+    }
+    lc.globalAlpha = 1; lc.globalCompositeOperation = "source-over";
+  }
+  if (it.tape) {
+    const px = r.h * 0.32, py = r.h * 0.2;
+    main.fillStyle = col(it.tape); main.fillRect(r.l - px, r.t - py, r.w + 2 * px, r.h + 2 * py);
+  }
   main.drawImage(lay, 0, 0);
+  return r;
 }
 function drawText0(ctx, it, txt, bx) {
   const role = it.role === "title" ? "title" : "other", color = col(it.color, it.role);
   const o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", rotate: it.rotate || 0, flip: it.flip, op: it.op };
   const lines = split(txt);
   const one = (ls, b, oo) => {
-    const solid = textImg(ls, role, color, oo.align);
+    const solid = textImg(ls, role, color, oo.align, 0, it.tracking);
     if (!it.outlineNow) return put(ctx, solid, b, oo);
     // outline: hollow letters with an outside stroke of it.outline px at 3000
     const s0 = Math.min(b.w / solid.w, b.h / solid.h);
-    const hol = textImg(ls, role, color, oo.align, (it.outlineNow * SF * 2) / s0);
+    const hol = textImg(ls, role, color, oo.align, (it.outlineNow * SF * 2) / s0, it.tracking);
     hol.l = solid.l; hol.t = solid.t; hol.w = solid.w; hol.h = solid.h;
     return put(ctx, hol, b, oo);
   };
   if (o.mode !== "stack") return one(lines, bx, o);
   // stack: each line the same width, stacked, shrunk if too tall
-  const imgs = lines.map((ln) => textImg([ln], role, color, "center"));
+  const imgs = lines.map((ln) => textImg([ln], role, color, "center", 0, it.tracking));
   let gap = bx.w * S.fitGap / 100;
   let hs = imgs.map((m) => m.h * bx.w / m.w);
   let tot = hs.reduce((a, c) => a + c, 0) + gap * (imgs.length - 1), f = 1;
   if (tot > bx.h) { f = bx.h / tot; hs = hs.map((h) => h * f); gap *= f; tot = bx.h; }
   let y = o.valign === "top" ? bx.t : o.valign === "bottom" ? bx.b - tot : bx.t + (bx.h - tot) / 2;
+  const y0 = y;
+  let L = 1e9, R = -1e9;
   imgs.forEach((m, i) => {
     const w = bx.w * f, l = o.align === "left" ? bx.l : o.align === "right" ? bx.r - w : bx.l + (bx.w - w) / 2;
-    put(ctx, m, { l, t: y, r: l + w, b: y + hs[i], w, h: hs[i] }, Object.assign({}, o, { mode: "fit" }));
+    const r = put(ctx, m, { l, t: y, r: l + w, b: y + hs[i], w, h: hs[i] }, Object.assign({}, o, { mode: "fit" }));
+    L = Math.min(L, r.l); R = Math.max(R, r.l + r.w);
     y += hs[i] + gap;
   });
+  return { l: L, t: y0, w: R - L, h: y - gap - y0 };
 }
 const B = (f) => ({ l: f[0] * N, t: f[1] * N, r: f[2] * N, b: f[3] * N, w: (f[2] - f[0]) * N, h: (f[3] - f[1]) * N });
 function background(ctx, i) {
-  const g = ctx.createRadialGradient(N * 0.55, N * 0.42, 30, N * 0.5, N * 0.5, N * 0.75);
-  const hues = [["#3a1012", "#070505"], ["#10203a", "#04050a"], ["#2b2622", "#080707"], ["#2a0c2f", "#060308"]][i % 4];
-  g.addColorStop(0, hues[0]); g.addColorStop(1, hues[1]);
+  const tones = [["#5a5550", "#141210"], ["#3a4a5c", "#07090d"], ["#6a5a4a", "#120d09"], ["#4a3a52", "#0a070c"]][i % 4];
+  const g = ctx.createLinearGradient(0, 0, 0, N);
+  g.addColorStop(0, tones[0]); g.addColorStop(1, tones[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, N, N);
-  // a figure-ish silhouette so type sits over "art"
-  ctx.fillStyle = "rgba(0,0,0,0.55)";
-  ctx.beginPath(); ctx.ellipse(N * 0.5, N * 0.36, N * 0.11, N * 0.14, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(N * 0.5, N * 0.86, N * 0.3, N * 0.36, 0, Math.PI, 0); ctx.fill();
+  // trees
+  let seed = 11 + i;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 14; k++) {
+    const x = rnd() * N, w = 10 + rnd() * 40;
+    ctx.fillStyle = "rgba(0,0,0," + (0.25 + rnd() * 0.45) + ")";
+    ctx.fillRect(x, 0, w, N);
+  }
   const d = ctx.getImageData(0, 0, N, N);
-  for (let k = 0; k < d.data.length; k += 4) { const n = (Math.random() - 0.5) * 26; d.data[k] += n; d.data[k + 1] += n; d.data[k + 2] += n; }
+  for (let k = 0; k < d.data.length; k += 4) { const n = (Math.random() - 0.5) * 22; d.data[k] += n; d.data[k + 1] += n; d.data[k + 2] += n; }
   ctx.putImageData(d, 0, 0);
+}
+/* the "subject": a lit head-and-shoulders figure */
+function subject(ctx) {
+  const g = ctx.createLinearGradient(N * 0.3, 0, N * 0.7, 0);
+  g.addColorStop(0, "#1b1a19"); g.addColorStop(0.45, "#4a4643"); g.addColorStop(1, "#161514");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(N * 0.5, N * 0.4, N * 0.095, N * 0.125, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(N * 0.455, N * 0.5, N * 0.09, N * 0.1);
+  ctx.beginPath();
+  ctx.moveTo(N * 0.16, N); ctx.bezierCurveTo(N * 0.18, N * 0.7, N * 0.3, N * 0.6, N * 0.5, N * 0.59);
+  ctx.bezierCurveTo(N * 0.7, N * 0.6, N * 0.82, N * 0.7, N * 0.84, N); ctx.closePath(); ctx.fill();
+}
+function anchorBox(T, an) {
+  const h = T.h * (an.h || 0.09), g = T.h * (an.gap == null ? 0.05 : an.gap), w = T.w * (an.w || 0.62);
+  const t = /^t/.test(an.pos) ? T.t - g - h : T.t + T.h + g;
+  const l = /l$/.test(an.pos) ? T.l : /r$/.test(an.pos) ? T.l + T.w - w : T.l + (T.w - w) / 2;
+  return { l, t, r: l + w, b: t + h, w, h };
 }
 function render(L, i) {
   const wrap = document.createElement("div"); wrap.className = "c";
   const cv = document.createElement("canvas"); cv.width = N; cv.height = N;
   const ctx = cv.getContext("2d");
   background(ctx, i);
+  const layer = () => { const c = document.createElement("canvas"); c.width = N; c.height = N; return c; };
+  const back = layer(), front = layer();
   const texts = { artist: S.layArtist, title: S.layTitle, sub: S.laySub, extra: S.layExtra };
-  for (const it of L.items) {
-    const bx = B(it.box);
-    if (it.shape === "rect") { ctx.globalAlpha = it.op == null ? 1 : it.op / 100; ctx.fillStyle = col(it.color || "accent"); ctx.fillRect(bx.l, bx.t, bx.w, bx.h); ctx.globalAlpha = 1; continue; }
-    if (it.shape === "frame") { const k = (it.w || 8) * SF; ctx.strokeStyle = col(it.color); ctx.lineWidth = k; ctx.strokeRect(bx.l + k / 2, bx.t + k / 2, bx.w - k, bx.h - k); continue; }
+  let T = null;
+  for (let it of L.items) {
+    const dctx = (it.behind ? back : front).getContext("2d");
+    let bx;
+    if (it.anchor) {
+      if (!T) continue;
+      bx = anchorBox(T, it.anchor);
+      it = Object.assign({}, it, { align: /l$/.test(it.anchor.pos) ? "left" : /r$/.test(it.anchor.pos) ? "right" : "center", valign: /^t/.test(it.anchor.pos) ? "bottom" : "top" });
+    } else bx = B(it.box);
+    if (it.shape === "rect") { dctx.globalAlpha = it.op == null ? 1 : it.op / 100; dctx.fillStyle = col(it.color || "accent"); dctx.fillRect(bx.l, bx.t, bx.w, bx.h); dctx.globalAlpha = 1; continue; }
+    if (it.shape === "frame") { const k = (it.w || 8) * SF; dctx.strokeStyle = col(it.color); dctx.lineWidth = k; dctx.strokeRect(bx.l + k / 2, bx.t + k / 2, bx.w - k, bx.h - k); continue; }
     let t = texts[it.role];
     if (!split(t).length) continue;
     if (it.line) t = split(t).join(" ");
+    let r;
     if (it.repeat) {
       const n = it.repeat, rh = bx.h / n, pad = rh * 0.04;
-      for (let k = 0; k < n; k++) drawText(ctx, Object.assign({}, it, { outlineNow: k === it.solid ? 0 : it.outline }), t, { l: bx.l, r: bx.r, w: bx.w, t: bx.t + k * rh + pad, b: bx.t + (k + 1) * rh - pad, h: rh - 2 * pad });
-      continue;
-    }
-    drawText(ctx, Object.assign({}, it, { outlineNow: it.outline || 0 }), t, bx);
+      for (let k = 0; k < n; k++) drawText(dctx, Object.assign({}, it, { outlineNow: k === it.solid ? 0 : it.outline }), t, { l: bx.l, r: bx.r, w: bx.w, t: bx.t + k * rh + pad, b: bx.t + (k + 1) * rh - pad, h: rh - 2 * pad });
+      r = bx;
+    } else r = drawText(dctx, Object.assign({}, it, { outlineNow: it.outline || 0 }), t, bx);
+    if (it.role === "title" && !T) T = r;
   }
+  ctx.drawImage(back, 0, 0);
+  subject(ctx);
+  ctx.drawImage(front, 0, 0);
   wrap.appendChild(cv);
   const n = document.createElement("div"); n.className = "n"; n.innerHTML = L.name + "<span>" + (L.tag || "") + "</span>";
   wrap.appendChild(n);

@@ -36,7 +36,10 @@ body {
   background-color: #080808;
   background-image: url("img/grain.png");
 }
-.logo { width: 150px; height: 28px; }
+.brand { display: flex; flex-direction: column; }
+.logo { width: 128px; height: 21px; }
+.byline { margin-top: 3px; font-size: 9px; font-weight: 800; letter-spacing: 2.6px; color: var(--dim); }
+.byline b { color: var(--red); font-weight: 900; }
 .hdr-r { display: flex; flex-direction: row; }
 .ibtn {
   margin-left: 4px; padding: 4px 7px; font-size: 9px; font-weight: 800; letter-spacing: 1px;
@@ -207,3 +210,16 @@ textarea.area {
 .tip { padding: 5px 9px; color: var(--dim); font-size: 10px; line-height: 13px; min-height: 26px; }
 .tip.err { color: #ff6b5a; }
 .tip.ok { color: #9fe08a; }
+
+/* ---------- 2.2: tools, live sliders, tours, subject ---------- */
+.note { color: var(--dim); font-size: 10px; line-height: 14px; margin: 0 2px 8px 2px; }
+.tool { padding: 2px 0 8px 0; border-bottom: 1px dashed var(--line); margin-bottom: 6px; }
+.tool:last-child { border-bottom: 0; margin-bottom: 0; }
+.tool .more { border-top: 0; margin-top: 0; padding-top: 4px; }
+.navrow .btn.nav { flex: 0 0 34px; padding-left: 0; padding-right: 0; font-size: 12px; }
+.subrow { display: flex; flex-direction: row; align-items: center; margin: 8px 0 4px 0; padding: 6px 8px; background-color: var(--field); border: 1px solid var(--line2); }
+.subrow .subtxt { flex: 1 1 auto; font-size: 10px; color: var(--dim); }
+.subrow .subtxt.ok { color: #9fe08a; }
+.subrow .btns { margin: 0; }
+.lay .mini .behind { position: absolute; z-index: 3; right: 2px; top: 2px; font-size: 6px; font-weight: 900; letter-spacing: 1px; color: #fff; background-color: var(--red); padding: 1px 3px; }
+.tourbtn { letter-spacing: 2px; }

@@ -36,7 +36,7 @@ RG.defaults = {
     // AUTO-FIT
     fitText: "NIGHT|DRIVE", fitMode: 0, fitArea: 0, fitMargin: 8, fitAlign: 1, fitVAlign: 1, fitGap: 3, fitVertical: false,
     // LAYOUT
-    layout: 0, layArtist: "HAIDER RAZA", layTitle: "NIGHT|DRIVE", laySub: "PROD. HAIDER RAZA", layExtra: "VOL. 01 / 2026", layAccent: "E8282B",
+    layout: 0, layArtist: "HAIDER RAZA", layTitle: "NIGHT|DRIVE", laySub: "PROD. HAIDER RAZA", layExtra: "VOL. 01 / 2026", layAccent: "E8282B", layGrit: 50, layBehind: true, layReplace: true, replacePrev: true, opTarget: "grade",
     // FONTS
     text: "HAIDER RAZA", font: "Impact", size: 220, tracking: 60, color: "F2EDE4", caps: true,
     font2: "Arial-BoldMT", color2: "F2EDE4", tracking2: 400,

@@ -343,6 +343,8 @@
   async function run(label, fn, opts) {
     opts = opts || {};
     if (RG.busy) return;
+    const replace = !!(opts.replace || RG.replaceNext);
+    RG.replaceNext = false;
     if (!app.activeDocument && !opts.noDoc) { RG.toast("Open your album art document first.", true); return; }
     RG.busy = true;
     RG.setBusy && RG.setBusy(true, label);
@@ -351,6 +353,13 @@
       await core.executeAsModal(
         async (ctx) => {
           RG.ctx = ctx;
+          // live sliders: undo our own previous step so the effect is replaced, not stacked
+          if (replace) {
+            try {
+              const hs = app.activeDocument && app.activeDocument.activeHistoryState;
+              if (hs && hs.name === "Razor Grit: " + label) await bp({ _obj: "select", _target: [{ _ref: "historyState", _enum: "ordinal", _value: "previous" }] });
+            } catch (e) {}
+          }
           if (opts.noHistory || opts.noDoc) { await fn(ctx); return; }
           const d = app.activeDocument;
           const hc = ctx.hostControl;

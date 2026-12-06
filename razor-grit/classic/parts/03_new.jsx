@@ -54,17 +54,23 @@ function fGrade(doc, s) {
     var name = s.grade;
     var spec = RG.GRADES[name];
     if (!spec) throw new Error("Unknown grade: " + name);
-    topActive(doc);
     var fg = finishGroup(doc);
+    if (s.replacePrev !== false) removeNamed(fg, /^GRADE \/\//);
     var sub = fg.layerSets.add();
     sub.name = "GRADE // " + name;
-    var made = [], skipped = 0;
+    try { sub.move(fg, ElementPlacement.PLACEATBEGINNING); } catch (e) {}
+    var made = [];
     for (var i = 0; i < spec.layers.length; i++) {
-        try { var L = buildAdj(doc, spec.layers[i]); if (L) made.push(L); } catch (e) { skipped++; }
+        doc.activeLayer = made.length ? made[made.length - 1] : sub;
+        try { var L = buildAdj(doc, spec.layers[i]); if (L) made.push(L); } catch (e) {}
     }
     if (!made.length) { try { sub.remove(); } catch (e) {} throw new Error("Photoshop refused the grade layers."); }
-    for (var j = 0; j < made.length; j++) made[j].move(sub, ElementPlacement.PLACEATBEGINNING);
-    sub.move(fg, ElementPlacement.PLACEATBEGINNING);
+    // adjustment layers may already have landed inside the group; only move the ones that didn't
+    for (var j = made.length - 1; j >= 0; j--) {
+        var inside = false;
+        try { inside = made[j].parent == sub || made[j].parent.name == sub.name; } catch (e) {}
+        if (!inside) { try { made[j].move(sub, ElementPlacement.PLACEATBEGINNING); } catch (e) {} }
+    }
     sub.opacity = s.gradeInt;
     doc.activeLayer = sub;
 }
@@ -330,11 +336,13 @@ function layFrame(doc, bx, w, hexc, name) {
 function layText(doc, s, it, txt, bx, name, outline) {
     var st = styleFrom(s, it.role == "title" ? "title" : "other");
     st.color = layColor(s, it.color, it.role);
+    if (it.tracking != null) st.tracking = it.tracking;
     var o = { mode: it.mode, align: it.align || "center", valign: it.valign || "middle", gap: s.fitGap, rotate: it.rotate || 0 };
     var l = setText(doc, txt, bx, o, st, name);
     if (it.flip) l.resize(100, -100, AnchorPosition.MIDDLECENTER);
     if (outline) outlineLayer(doc, l, outline, st.color);
     if (it.op != null) l.opacity = it.op;
+    if (it.grit && s.layGrit > 0) distressMask(doc, l, Math.round(it.grit * s.layGrit / 50));
     if (!it.tape) return [l];
     var b = lb(l), px = b.h * 0.32, py = b.h * 0.2;
     var tape = layRect(doc, box(b.l - px, b.t - py, b.r + px, b.b + py), layColor(s, it.tape), null, "TAPE // " + it.tape);
@@ -342,20 +350,37 @@ function layText(doc, s, it, txt, bx, name, outline) {
     return [tape, l];
 }
 function pushAll(a, b) { for (var i = 0; i < b.length; i++) a.push(b[i]); }
+/* labels that sit on the title's real edges (above-left, above-right, below...) */
+function anchorBox(doc, T, an) {
+    var h = T.h * (an.h || 0.09), g = T.h * (an.gap == null ? 0.05 : an.gap), w = T.w * (an.w || 0.62);
+    var top = /^t/.test(an.pos) ? T.t - g - h : T.b + g;
+    var l = /l$/.test(an.pos) ? T.l : (/r$/.test(an.pos) ? T.r - w : T.l + (T.w - w) / 2);
+    return box(l, top, l + w, top + h);
+}
 function tLayout(doc, s) {
     var lay = RG.LAYOUTS[s.layout] || RG.LAYOUTS[0];
     var texts = { artist: s.layArtist, title: s.layTitle, sub: s.laySub, extra: s.layExtra };
     if (!splitLines(texts.title).length) throw new Error("Type a title first.");
-    var made = [];
+    if (s.layReplace !== false) removeNamed(doc, /^LAYOUT \/\//);
+    var subject = s.layBehind !== false ? findSubject(doc) : null;
+    var front = [], back = [], T = null;
     for (var i = 0; i < lay.items.length; i++) {
         var it = lay.items[i];
-        var bx = fracBox(doc, it.box);
-        if (it.shape == "rect") { made.push(layRect(doc, bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
-        if (it.shape == "frame") { made.push(layFrame(doc, bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
+        var dest = (it.behind && subject) ? back : front;
+        var bx;
+        if (it.anchor) {
+            if (!T) continue;
+            var ab = anchorBox(doc, T, it.anchor);
+            bx = ab;
+            it = withStyle(it, { align: /l$/.test(it.anchor.pos) ? "left" : (/r$/.test(it.anchor.pos) ? "right" : "center"), valign: /^t/.test(it.anchor.pos) ? "bottom" : "top" });
+        } else bx = fracBox(doc, it.box);
+        if (it.shape == "rect") { dest.push(layRect(doc, bx, layColor(s, it.color), it.op, "SHAPE // " + (it.color || "bar"))); continue; }
+        if (it.shape == "frame") { dest.push(layFrame(doc, bx, it.w || 8, layColor(s, it.color), "SHAPE // frame")); continue; }
         var t = texts[it.role];
         if (!splitLines(t).length) continue;
         if (it.line) t = splitLines(t).join(" ");
         var nm = ROLE_NAME[it.role] + " // " + splitLines(t).join(" ").substr(0, 24);
+        var made = [];
         if (it.repeat) {
             var n = it.repeat, rh = bx.h / n, pad = rh * 0.04;
             for (var k = 0; k < n; k++) {
@@ -363,13 +388,23 @@ function tLayout(doc, s) {
                 var solid = (k == it.solid);
                 pushAll(made, layText(doc, s, it, t, rb, nm + (solid ? "" : " (outline " + (k + 1) + ")"), solid ? 0 : it.outline));
             }
-            continue;
+        } else pushAll(made, layText(doc, s, it, t, bx, nm, it.outline || 0));
+        if (it.role == "title" && !T && made.length) {
+            var tl = made[made.length - 1];
+            T = it.repeat ? bx : lb(tl);
         }
-        pushAll(made, layText(doc, s, it, t, bx, nm, it.outline || 0));
+        pushAll(dest, made);
     }
-    var g = groupOf(doc, made, "LAYOUT // " + lay.name);
-    keepUnderFinish(doc, g);
-    doc.activeLayer = g;
+    var g = null, gb = null;
+    if (back.length) {
+        gb = groupOf(doc, back, "LAYOUT // " + lay.name + " (behind subject)");
+        gb.move(subject, ElementPlacement.PLACEAFTER);
+    }
+    if (front.length) {
+        g = groupOf(doc, front, "LAYOUT // " + lay.name);
+        keepUnderFinish(doc, g);
+    }
+    doc.activeLayer = g || gb;
 }
 
 /* =====================================================================
@@ -399,6 +434,7 @@ function fLook(doc, s) {
         }
     }
     var fin = finishGroup(doc);
+    if (s.replacePrev !== false) { removeNamed(fin, /^LOOK \/\//); removeNamed(fin, /^GRADE \/\//); }
     var before = fin.layers.length;
     for (i = 0; i < lk.steps.length; i++) RG.STEPS[lk.steps[i]](doc, ls);
     fin = finishGroup(doc);

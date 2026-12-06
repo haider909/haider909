@@ -28,6 +28,8 @@ RG.ACTIONS = {
     texture:  { label: "Grunge Texture",     fn: fTexture },
     styles:   { label: "Type Styles",        fn: tStyles },
     placetex: { label: "Place Texture",      fn: fPlaceTexture },
+    subject:  { label: "Cut Out Subject",    fn: fSubject },
+    opacity:  { label: "Strength",           fn: fOpacity },
     grade:    { label: "Color Grade",        fn: fGrade },
     all:      { label: "RAZOR FINISH",       fn: fAll },
     toggle:   { label: "Before / After",     fn: fToggle, noHistory: true },

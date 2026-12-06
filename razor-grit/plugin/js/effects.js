@@ -466,12 +466,17 @@
   /* ===================================================================
      COLOR GRADE
      =================================================================== */
+  /* earlier results are removed so a new look / grade replaces the last one */
+  async function removeNamed(parent, re) {
+    for (const l of (parent.layers || []).slice()) if (re.test(l.name)) await soft(() => l.delete());
+  }
   async function grade(s, gradeName, intensity) {
     const name = gradeName || s.grade;
     const spec = RG.GRADES[name];
     if (!spec) throw new Error("Unknown grade: " + name);
     await P.topActive();
     const fin = await P.finishGroup();
+    if (s.replacePrev !== false) await removeNamed(fin, /^GRADE \/\//);
     const made = [];
     for (const layerSpec of spec.layers) {
       await P.selectLayer(made.length ? made[made.length - 1] : fin);
@@ -504,6 +509,30 @@
   }
 
   /* apply a LOOK: settings overrides + ordered steps, all wrapped in one group */
+  /* Select Subject (or your own selection) -> masked copy above the photo; works on Smart Objects */
+  async function subject(s) {
+    const src = P.active();
+    if (!src || P.isGroup(src)) throw new Error("Select your photo layer (not a group), then click again.");
+    const hasSel = await RG.fit.selectionBox();
+    if (!hasSel) {
+      try { await P.bp({ _obj: "autoCutout", sampleAllLayers: false }); }
+      catch (e) { throw new Error("Select Subject failed. Make a selection around your subject and click again."); }
+      if (!(await RG.fit.selectionBox())) throw new Error("No subject found. Make a selection around your subject and click again.");
+    }
+    const cut = await P.duplicate(src, "SUBJECT // cutout");
+    cut.visible = true;
+    await P.selectLayer(cut);
+    await P.maskFromSelection();
+    await P.deselect();
+  }
+  /* live sliders: opacity of the newest look / grade group */
+  async function setStrength(s) {
+    const fin = P.findFinish();
+    const re = s.opTarget === "look" ? /^LOOK \/\// : /^GRADE \/\//;
+    const g = fin && (fin.layers || []).find((l) => re.test(l.name));
+    if (!g) throw new Error("Nothing to adjust yet.");
+    P.props(g, { opacity: s.opTarget === "look" ? s.lookStrength : s.gradeInt });
+  }
   async function applyLook(s, look, opts) {
     opts = opts || {};
     const ls = Object.assign({}, s, look.set || {});
@@ -515,6 +544,7 @@
       }
     }
     const fin = await P.finishGroup();
+    if (s.replacePrev !== false) { await removeNamed(fin, /^LOOK \/\//); await removeNamed(fin, /^GRADE \/\//); }
     const before = new Set((fin.layers || []).map((x) => x.id));
     for (let i = 0; i < look.steps.length; i++) {
       P.progress(i / look.steps.length, look.name);
@@ -582,6 +612,6 @@
     createType, grunge, neon, typeStyles,
     echo, smear, warp, rgbSplit, slice, zoom,
     grain, glow, halation, clarity, crisp, chroma, vignette, leak, dust, vhs, texture, placeTexture,
-    grade, razorFinish, applyLook, toggleFinish, newCover, exportCover
+    grade, razorFinish, applyLook, toggleFinish, newCover, exportCover, subject, setStrength, removeNamed
   };
 })();

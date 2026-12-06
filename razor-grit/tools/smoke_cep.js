@@ -56,7 +56,7 @@ M.newDoc(true);
      for (let i = 0; i < n; i++) {
       const b = btns.nth(i);
       const lab = (await b.textContent()).trim();
-      if (/DELETE|RESET|^SAVE CURRENT/.test(lab)) continue;
+      if (/DELETE|RESET|^SAVE CURRENT|TOUR/.test(lab)) continue;
       lastRun = "";
       await b.click();
       await idle();

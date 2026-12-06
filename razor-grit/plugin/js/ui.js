@@ -96,6 +96,7 @@
       ctxTxt.textContent = String(CTX.layer.name).slice(0, 34) + "  ·  " + KIND[CTX.kind];
     }
     for (const b of needBtns) b.node.className = b.base + (meets(b.need) ? "" : " off");
+    if (typeof paintSubject === "function") try { paintSubject(); } catch (e) {}
   }
   function meets(need) {
     if (!need) return true;
@@ -185,18 +186,20 @@
     hover(r, tipText);
     return c;
   }
-  function slider(p, label, key, min, max, tipText, step) {
+  function slider(p, label, key, min, max, tipText, step, onLive) {
     const c = row(p, label, tipText);
+    let lt = null;
+    const live = () => { if (!onLive) return; clearTimeout(lt); lt = setTimeout(onLive, 450); };
     const rng = el("input");
     rng.type = "range"; rng.min = min; rng.max = max; rng.step = step || 1; rng.value = S[key];
     const num = el("input", "num");
     num.type = "text"; num.value = S[key];
-    rng.addEventListener("input", () => { S[key] = Number(rng.value); num.value = S[key]; save(); });
+    rng.addEventListener("input", () => { S[key] = Number(rng.value); num.value = S[key]; save(); live(); });
     num.addEventListener("change", () => {
       let v = Number(num.value);
       if (isNaN(v)) v = S[key];
       v = Math.max(min, Math.min(max, v));
-      S[key] = v; rng.value = v; num.value = v; save();
+      S[key] = v; rng.value = v; num.value = v; save(); live();
     });
     c.appendChild(rng); c.appendChild(num);
     controls[key] = () => { rng.value = S[key]; num.value = S[key]; };
@@ -257,15 +260,42 @@
     controls[key] = paint;
   }
   const hint = (p, t) => p.appendChild(el("div", "hint help", t));
+  const note = (p, t) => p.appendChild(el("div", "note", t));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /* TOUR: steps through presets on your artwork, each one replacing the last */
+  let touring = null;
+  // tour buttons can be re-rendered mid-tour, so their text is painted from the tour state
+  function paintTours() {
+    for (const n of Array.from(document.querySelectorAll(".tourbtn"))) n.textContent = touring ? "■ STOP TOUR" : n.getAttribute("data-label");
+  }
+  async function tour(list, applyOne, startAt) {
+    if (touring) { touring.stop = true; return; }
+    if (!meets("doc")) return RG.toast(NEED_MSG.doc, true);
+    touring = { stop: false };
+    paintTours();
+    let i = Math.max(0, startAt || 0);
+    try {
+      for (let n = 0; n < list.length && !touring.stop; n++, i = (i + 1) % list.length) {
+        await applyOne(list[i], n + 1, list.length);
+        for (let w = 0; w < 12 && !touring.stop; w++) await sleep(150);
+      }
+    } finally {
+      touring = null;
+      paintTours();
+      RG.toast("Tour finished. Keep the one you like, or press UNDO.");
+    }
+  }
   const subhead = (p, t) => p.appendChild(el("div", "sub", t));
   function buttons(p, list) {
     const g = el("div", "btns");
     for (const b of list) {
       const base = "btn" + (b.cls ? " " + b.cls : "");
-      const bt = el("div", base, b.label);
+      const bt = el("div", base, b.cls && b.cls.indexOf("tourbtn") >= 0 && touring ? "■ STOP TOUR" : b.label);
+      bt.setAttribute("data-label", b.label);
       bt.addEventListener("click", () => {
-        if (RG.busy) return;
+        if (RG.busy && !(touring && /tourbtn/.test(base))) return;
         if (b.need && !meets(b.need)) { updateContext(); if (!meets(b.need)) return RG.toast(NEED_MSG[b.need], true); }
+        lastTool = b.liveId || null;
         b.fn();
       });
       hover(bt, b.tip);
@@ -274,6 +304,26 @@
     }
     p.appendChild(g);
     return g;
+  }
+  /* ---------- live preview: after a tool has run once, its sliders re-run it in place ---------- */
+  let lastTool = null;
+  function liveRerun(id, fn) {
+    if (lastTool !== id || !meets("doc")) return;
+    if (RG.busy) { setTimeout(() => liveRerun(id, fn), 250); return; }
+    RG.replaceNext = true; // the runner undoes our own last step first, so it replaces instead of stacking
+    fn();
+  }
+  /* one effect = one tool: a button, one main slider, the rest tucked under + */
+  function tool(p, o) {
+    const id = o.id || o.label;
+    const go = () => run(o.title || o.label, o.fn, o.opts);
+    const wrap = el("div", "tool");
+    p.appendChild(wrap);
+    if (o.select) select(wrap, o.select[0], o.select[1], o.select[2], o.select[3]);
+    if (o.main) slider(wrap, o.main[0], o.main[1], o.main[2], o.main[3], o.main[4], o.main[5], () => liveRerun(id, go));
+    buttons(wrap, [{ label: o.label, cls: o.cls || "", need: o.need || "doc", tip: o.tip, fn: go, liveId: id }]);
+    if (o.more) { const m = more(wrap, "SETTINGS"); o.more(m, () => liveRerun(id, go)); }
+    return wrap;
   }
   function refreshAll() { for (const k in controls) controls[k](); }
   function strip(cols) {
@@ -366,51 +416,49 @@
   if (!RG.CEP) check(b2, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
   }
 
-  b = section(TP, "SMART LAYOUT", { tip: "Artist, title and credit placed into a ready-made album cover layout in one click." });
-  text(b, "Artist", "layArtist", "The artist name. Usually set small.");
+  b = section(TP, "SMART LAYOUT", { tip: "Your artist, title and credit set into a finished cover layout. Click a layout to put it on your art; click another to swap it." });
+  text(b, "Artist", "layArtist", "The artist name.");
   area(b, "layTitle", "TITLE\nOne line per row", "The release title. Usually the big one.");
-  text(b, "Credit", "laySub", "Optional small line, e.g. PROD. HAIDER RAZA or a release date.");
+  text(b, "Credit", "laySub", "e.g. PROD. HAIDER RAZA.");
+  // subject cut-out: lets layouts tuck the title behind the person
+  const subRow = el("div", "subrow");
+  const subTxt = el("div", "subtxt");
+  subRow.appendChild(subTxt);
+  b.appendChild(subRow);
+  buttons(subRow, [{ label: "CUT OUT SUBJECT", cls: "small", need: "layer", tip: "Select your photo layer (a Smart Object is fine) and click: Razor Grit runs Select Subject and makes a masked SUBJECT copy above it. If you already have a selection, that is used instead. Layouts marked BEHIND then go behind the person.", fn: () => run("Cut Out Subject", RG.fx.subject) }]);
+  function paintSubject() {
+    let has = false;
+    try { has = RG.hasSubject ? RG.hasSubject() : !!(RG.fit.findSubject && RG.fit.findSubject()); } catch (e) {}
+    subTxt.className = "subtxt" + (has ? " ok" : "");
+    subTxt.textContent = has ? "✓ Subject found: titles go behind it" : "No subject yet: titles sit on top";
+  }
+  paintSubject();
   const lgrid = el("div", "lgrid");
   b.appendChild(lgrid);
-  const layHint = el("div", "hint help");
+  const layHint = el("div", "hint");
   b.appendChild(layHint);
-  const LAY_FILL = { accent: () => "#" + (S.layAccent || "E8282B"), dark: () => "#0a0a0a", paper: () => "#efe8da", main: () => "#d8d2c8", other: () => "#d8d2c8" };
-  function miniBox(mini, bx, cls) {
-    const r = el("div", cls || "");
-    r.style.left = bx[0] * 100 + "%";
-    r.style.top = bx[1] * 100 + "%";
-    r.style.width = (bx[2] - bx[0]) * 100 + "%";
-    r.style.height = Math.max(1.5, (bx[3] - bx[1]) * 100) + "%";
-    mini.appendChild(r);
-    return r;
+  function buildCurrent(label) {
+    lastTool = "layout";
+    return run(label || "Smart Layout", RG.fit.buildLayout);
   }
   function renderLayouts() {
     lgrid.innerHTML = "";
     for (const L of RG.LAYOUTS) {
       const t = el("div", "lay" + (S.layout === L.id ? " on" : ""));
       const mini = el("div", "mini");
-      // rendered preview of the real layout (tools/layout_shots.js); sketch as a fallback
       const img = el("img", "thumb");
       img.src = "img/layouts/" + L.id + ".jpg";
-      img.addEventListener("error", () => img.remove());
       mini.appendChild(img);
-      for (const it of L.items) {
-        if (it.shape === "rect") { miniBox(mini, it.box, "sh").style.backgroundColor = LAY_FILL[it.color || "accent"](); continue; }
-        if (it.shape === "frame") { miniBox(mini, it.box, "fr"); continue; }
-        const rows = it.repeat || 1, h = (it.box[3] - it.box[1]) / rows;
-        for (let i = 0; i < rows; i++) {
-          // text: drawn as a slightly inset bar; title red, other text grey
-          const bx = [it.box[0], it.box[1] + i * h + h * 0.12, it.box[2], it.box[1] + (i + 1) * h - h * 0.12];
-          const hollow = it.outline && !(it.repeat && i === it.solid);
-          const r = miniBox(mini, bx, (it.role === "title" ? "t" : "o") + (hollow ? " hol" : "") + (it.color === "dark" ? " dk" : ""));
-          if (it.op != null) r.style.opacity = Math.max(0.25, it.op / 100);
-        }
-      }
+      if (L.items.some((it) => it.behind)) mini.appendChild(el("div", "behind", "BEHIND"));
       t.appendChild(mini);
       t.appendChild(el("div", "ln", L.name));
       if (L.tag) t.appendChild(el("div", "lt", L.tag));
-      t.addEventListener("click", () => { S.layout = L.id; save(); renderLayouts(); });
-      hover(t, L.name + " (" + (L.tag || "any") + "): " + L.desc);
+      t.addEventListener("click", () => {
+        if (RG.busy) return;
+        S.layout = L.id; save(); renderLayouts();
+        if (meets("doc")) buildCurrent("Layout: " + L.name);
+      });
+      hover(t, L.name + " (" + (L.tag || "any") + "): " + L.desc + "  Click to put it on your art.");
       lgrid.appendChild(t);
     }
     const cur = RG.LAYOUTS.find((x) => x.id === S.layout) || RG.LAYOUTS[0];
@@ -418,10 +466,19 @@
   }
   renderLayouts();
   controls.layout = renderLayouts;
-  buttons(b, [{ label: "BUILD LAYOUT", cls: "primary big", need: "doc", tip: "Set all texts into the chosen layout, auto-fitted, in one group.", fn: () => run("Smart Layout", RG.fit.buildLayout) }]);
-  { const b2 = more(b, "EXTRA LABEL & ACCENT COLOR");
+  { const nav = buttons(b, [
+      { label: "◀", cls: "nav", tip: "Previous layout (replaces the current one).", fn: () => { const i = RG.LAYOUTS.findIndex((x) => x.id === S.layout); S.layout = RG.LAYOUTS[(i - 1 + RG.LAYOUTS.length) % RG.LAYOUTS.length].id; save(); renderLayouts(); if (meets("doc")) buildCurrent(); } },
+      { label: "BUILD LAYOUT", cls: "primary", need: "doc", tip: "Set your texts into the chosen layout. It replaces the last layout.", fn: () => buildCurrent() },
+      { label: "▶", cls: "nav", tip: "Next layout (replaces the current one).", fn: () => { const i = RG.LAYOUTS.findIndex((x) => x.id === S.layout); S.layout = RG.LAYOUTS[(i + 1) % RG.LAYOUTS.length].id; save(); renderLayouts(); if (meets("doc")) buildCurrent(); } }
+    ]);
+    nav.className += " navrow"; }
+  slider(b, "Title texture", "layGrit", 0, 100, "Worn-print texture on the title (a layer mask; the text stays editable). Updates the layout live.", 1, () => liveRerun("layout", () => { RG.replaceNext = true; return buildCurrent(); }));
+  { const b2 = more(b, "EXTRA LABEL · ACCENT · OPTIONS");
     text(b2, "Extra", "layExtra", "Small label some layouts use, e.g. VOL. 01 / 2026, a catalog number or a record label. Leave it empty to skip.");
-    color(b2, "Accent", "layAccent", "Color of the bars, spines and tapes some layouts draw. Text on them is set in black."); }
+    color(b2, "Accent", "layAccent", "Color of the bars, spines and tapes some layouts draw. Text on them is set in black.");
+    check(b2, "Put titles behind my subject", "layBehind", "Layouts marked BEHIND go under your SUBJECT layer when there is one.");
+    check(b2, "Replace the last layout", "layReplace", "Turn off to stack several layouts.");
+  }
 
   b = section(TP, "FONTS & COLOR", { tip: "Shared type settings for Auto-Fit, Smart Layout and Create Type." });
   subhead(b, "TITLE / MAIN TEXT");
@@ -535,7 +592,17 @@
     if (!selected) return RG.toast("Pick a look first.", true);
     if (!meets("doc")) return RG.toast(NEED_MSG.doc, true);
     const lk = selected;
-    run("Look: " + lk.name, () => RG.fx.applyLook(S, lk, { strength: S.lookStrength, withType: S.lookWithType }));
+    lastTool = "look";
+    return run("Look: " + lk.name, () => RG.fx.applyLook(S, lk, { strength: S.lookStrength, withType: S.lookWithType }));
+  }
+  /* step to the previous / next look in the list and apply it (it replaces the last look) */
+  function stepLook(dir) {
+    const list = allLooks().filter(matches);
+    if (!list.length) return;
+    const i = selected ? list.findIndex((l) => l.id === selected.id) : -1;
+    selected = list[(i + dir + list.length) % list.length];
+    renderGrid(); renderBox();
+    if (meets("doc")) applySelected();
   }
   function syncChain(steps) { for (const k in S) if (k.indexOf("fin_") === 0) S[k] = steps.indexOf(k.slice(4)) >= 0; }
   function renderBox() {
@@ -553,12 +620,28 @@
       rc.appendChild(el("div", "recipe", "Recipe: " + selected.steps.map((x) => (x === "grade" ? "Grade (" + g + ")" : NICE[x] || x)).join(" › ")));
       if (selected.type && selected.type.length) rc.appendChild(el("div", "recipe", "Type FX (optional): " + selected.type.map((t) => TNICE[t] || t).join(", ")));
     }
-    slider(lookbox, "Strength", "lookStrength", 1, 100, "Opacity of the look's group. You can change it later in the Layers panel.");
-    check(lookbox, "Also style the selected type layer", "lookWithType", "Also apply the look's type FX, such as grunge or RGB split, to the selected layer.");
-    const list = [{ label: "APPLY LOOK", cls: "primary big", need: "doc", tip: "Apply this look as one undo step.", fn: applySelected }];
+    slider(lookbox, "Strength", "lookStrength", 1, 100, "Strength of the look. Updates live after you apply it.", 1, () => {
+      if (lastTool !== "look" && lastTool !== "lookStrength") return;
+      lastTool = "lookStrength";
+      liveRerun("lookStrength", () => run("Strength", (s) => RG.fx.setStrength(Object.assign({}, s, { opTarget: "look" })), { quiet: true }));
+    });
+    const nav = buttons(lookbox, [
+      { label: "◀", cls: "nav", tip: "Previous look: applies it in place of the current one.", fn: () => stepLook(-1) },
+      { label: "APPLY LOOK", cls: "primary", need: "doc", tip: "Apply this look. It replaces the last look you applied.", fn: applySelected },
+      { label: "▶", cls: "nav", tip: "Next look: applies it in place of the current one.", fn: () => stepLook(1) }
+    ]);
+    nav.className += " navrow";
+    buttons(lookbox, [{ label: "▶ TOUR ALL LOOKS", cls: "tourbtn", tip: "Plays through every look on your artwork, one after another. Press again to stop on the one you like.", need: "doc", fn: () => {
+      const list = allLooks().filter(matches);
+      const start = selected ? list.findIndex((l) => l.id === selected.id) + 1 : 0;
+      tour(list, async (lk, n, of) => { selected = lk; renderGrid(); renderBox(); lastTool = "look"; await run("Look: " + lk.name + "  (" + n + "/" + of + ")", () => RG.fx.applyLook(S, lk, { strength: S.lookStrength, withType: false })); }, start);
+    } }]);
+    const m = more(lookbox, "SETTINGS");
+    check(m, "Also style the selected type layer", "lookWithType", "Also apply the look's type FX, such as grunge or RGB split, to the selected layer.");
+    const list = [];
     if (selected) list.push({ label: "LOAD SETTINGS", tip: "Copy this look's settings into the sliders so you can tweak them and save your own version.", fn: () => { Object.assign(S, selected.set || {}); syncChain(selected.steps || []); save(); refreshAll(); RG.toast("Settings loaded. Tweak them in FINISH and GRADE."); } });
     if (selected && selected.user) list.push({ label: "DELETE", tip: "Delete this saved look.", fn: () => { setUserLooks(userLooks().filter((u) => u.id !== selected.id)); selected = null; renderGrid(); renderBox(); } });
-    buttons(lookbox, list);
+    if (list.length) buttons(m, list);
   }
 
   b = section(LP, "MY LOOKS  ·  SAVE & SHARE", { closed: true, tip: "Save your own looks and share them as .json files." });
@@ -612,103 +695,102 @@
      ================================================================ */
   const MP = pages.MOTION;
   pageHead(MP, "MOTION", "Kinetic type. Select your type layer, then add movement.");
-  b = section(MP, "ECHO / REPEAT TRAIL", { tip: "Repeat the selected layer into a trail of copies." });
-  slider(b, "Copies", "echoCount", 1, 30, "Number of echoes.");
-  slider(b, "Offset X", "echoX", -400, 400, "Horizontal step per copy, in pixels.");
-  slider(b, "Offset Y", "echoY", -400, 400, "Vertical step per copy, in pixels.");
-  slider(b, "Shrink %", "echoScale", -20, 20, "Each copy shrinks (or grows, if negative) by this much.");
-  slider(b, "Rotate°", "echoRot", -45, 45, "Each copy rotates by this many degrees.");
-  slider(b, "Fade", "echoFade", 0, 100, "How much the trail fades out.");
-  check(b, "Hollow outline echoes", "echoOutline", "Turn echoes into outlines: the classic kinetic poster look.");
-  slider(b, "Outline width", "outlineW", 1, 40, "Outline stroke width.");
-  check(b, "Tint echoes", "echoTintOn", "Color the echoes with the tint color.");
-  color(b, "Tint color", "echoTint", "Echo color.");
-  hint(b, "Long shadow: 30 copies, offset 4/4, fade 0, tint black, outline off.");
-  buttons(b, [{ label: "BUILD ECHO", cls: "primary", need: "layer", tip: "Build the echo trail behind the selected layer.", fn: () => run("Echo", RG.fx.echo) }]);
+  note(MP, "Select your type layer, set the slider, press the button. After that, moving the slider updates the effect live.");
+  b = section(MP, "ECHO TRAIL", { tip: "Repeat the selected layer into a trail of copies." });
+  tool(b, { label: "BUILD ECHO", title: "Echo", cls: "primary", need: "layer", fn: RG.fx.echo, tip: "Build the echo trail behind the selected layer.",
+    main: ["Copies", "echoCount", 1, 30, "Number of echoes."],
+    more: (m, live) => {
+      slider(m, "Offset X", "echoX", -400, 400, "Horizontal step per copy, in pixels.", 1, live);
+      slider(m, "Offset Y", "echoY", -400, 400, "Vertical step per copy, in pixels.", 1, live);
+      slider(m, "Shrink %", "echoScale", -20, 20, "Each copy shrinks (or grows, if negative) by this much.", 1, live);
+      slider(m, "Rotate°", "echoRot", -45, 45, "Each copy rotates by this many degrees.", 1, live);
+      slider(m, "Fade", "echoFade", 0, 100, "How much the trail fades out.", 1, live);
+      check(m, "Hollow outline echoes", "echoOutline", "Turn echoes into outlines: the classic kinetic poster look.");
+      slider(m, "Outline", "outlineW", 1, 40, "Outline stroke width.", 1, live);
+      check(m, "Tint echoes", "echoTintOn", "Color the echoes with the tint color.");
+      color(m, "Tint", "echoTint", "Echo color.");
+    } });
 
-  b = section(MP, "MOTION SMEAR", { tip: "A directional speed trail behind the letters." });
-  slider(b, "Angle", "smearAngle", -180, 180, "Direction of motion. 0 means moving right.");
-  slider(b, "Distance", "smearDist", 5, 800, "Length of the trail.");
-  buttons(b, [{ label: "SMEAR", need: "layer", tip: "Add the motion trail.", fn: () => run("Motion Smear", RG.fx.smear) }]);
-
-  b = section(MP, "WARP", { tip: "Bend live text. It stays editable." });
-  select(b, "Style", "warpStyle", RG.WARPS, "Warp shape.");
-  slider(b, "Bend", "warpBend", -100, 100, "Warp amount.");
-  buttons(b, [{ label: "WARP", need: "layer", tip: "Warp the selected layer.", fn: () => run("Warp", RG.fx.warp) }]);
+  b = section(MP, "SMEAR · WARP", { tip: "A speed trail behind the letters, or bend live text." });
+  tool(b, { label: "MOTION SMEAR", title: "Motion Smear", need: "layer", fn: RG.fx.smear, tip: "Add a directional motion trail.",
+    main: ["Distance", "smearDist", 5, 800, "Length of the trail."],
+    more: (m, live) => slider(m, "Angle", "smearAngle", -180, 180, "Direction of motion. 0 means moving right.", 1, live) });
+  tool(b, { label: "WARP", title: "Warp", need: "layer", fn: RG.fx.warp, tip: "Warp the selected layer. Text stays editable.",
+    select: ["Style", "warpStyle", RG.WARPS, "Warp shape."],
+    main: ["Bend", "warpBend", -100, 100, "Warp amount."] });
 
   b = section(MP, "GLITCH", { tip: "RGB split, slice glitch and zoom burst." });
-  slider(b, "RGB offset", "rgbOffset", 1, 150, "Distance between the red and blue copies.");
-  buttons(b, [{ label: "RGB SPLIT", need: "layer", tip: "Split into red, green and blue channel copies.", fn: () => run("RGB Split", RG.fx.rgbSplit) }]);
-  slider(b, "Slices", "slices", 1, 60, "Number of horizontal slices.");
-  slider(b, "Max shift", "sliceShift", 2, 800, "Furthest a slice can move sideways.");
-  buttons(b, [{ label: "SLICE GLITCH", need: "layer", tip: "Shift random slices sideways.", fn: () => run("Slice Glitch", RG.fx.slice) }]);
-  slider(b, "Zoom", "zoom", 1, 100, "Strength of the zoom blur.");
-  buttons(b, [{ label: "ZOOM BURST", need: "layer", tip: "Radial zoom trails for a speed or explosion feel.", fn: () => run("Zoom Burst", RG.fx.zoom) }]);
+  tool(b, { label: "RGB SPLIT", title: "RGB Split", need: "layer", fn: RG.fx.rgbSplit, tip: "Split into red, green and blue copies.",
+    main: ["Offset", "rgbOffset", 1, 150, "Distance between the red and blue copies."] });
+  tool(b, { label: "SLICE GLITCH", title: "Slice Glitch", need: "layer", fn: RG.fx.slice, tip: "Shift random slices sideways.",
+    main: ["Shift", "sliceShift", 2, 800, "Furthest a slice can move sideways."],
+    more: (m, live) => slider(m, "Slices", "slices", 1, 60, "Number of horizontal slices.", 1, live) });
+  tool(b, { label: "ZOOM BURST", title: "Zoom Burst", need: "layer", fn: RG.fx.zoom, tip: "Radial zoom trails for a speed or explosion feel.",
+    main: ["Zoom", "zoom", 1, 100, "Strength of the zoom blur."] });
 
   /* ================================================================
      FINISH
      ================================================================ */
   const FP = pages.FINISH;
-  pageHead(FP, "FINISH", "Overlays for the final touch. They all go into the RAZOR GRIT // FINISH group on top.");
-  b = section(FP, "FILM GRAIN", { tip: "Film grain on an Overlay layer." });
-  slider(b, "Amount", "grainAmt", 1, 100, "Grain strength.");
-  slider(b, "Size", "grainSize", 0, 5, "Grain clump size.");
-  slider(b, "Opacity", "grainOp", 1, 100, "Layer opacity.");
-  check(b, "Color grain", "grainColor", "RGB grain instead of mono.");
-  if (!RG.CEP) check(b, "Smart Filters (editable later)", "smart", "Double-click Add Noise in the Layers panel later to change it.");
-  buttons(b, [{ label: "ADD GRAIN", cls: "primary", need: "doc", tip: "Add the film grain layer.", fn: () => run("Film Grain", RG.fx.grain) }]);
-
-  b = section(FP, "GLOW · BLOOM · HALATION", { tip: "Light that blooms from the brightest parts of the image." });
-  slider(b, "Threshold", "glowThr", 0, 250, "Only parts brighter than this glow.");
-  slider(b, "Radius", "glowRadius", 1, 300, "Glow size (scaled to a 3000 px cover).");
-  slider(b, "Intensity", "glowInt", 1, 100, "Glow opacity.");
-  buttons(b, [{ label: "GLOW + BLOOM", need: "doc", tip: "A tight glow plus a wide bloom.", fn: () => run("Glow", RG.fx.glow) }]);
-  color(b, "Halation", "halColor", "The red-orange fringe film gets around bright light.");
-  slider(b, "Hal. radius", "halRadius", 1, 200, "Halation size.");
-  slider(b, "Hal. opacity", "halOp", 1, 100, "Halation opacity.");
-  buttons(b, [{ label: "HALATION", need: "doc", tip: "Add the film halation layer.", fn: () => run("Halation", RG.fx.halation) }]);
-
-  b = section(FP, "DETAIL", { closed: true, tip: "Clarity, sharpening and lens chroma." });
-  slider(b, "Clarity", "clarity", 1, 100, "Midtone punch.");
-  buttons(b, [{ label: "CLARITY", need: "doc", tip: "Add the clarity layer.", fn: () => run("Clarity", RG.fx.clarity) }]);
-  slider(b, "Crispness", "sharpen", 1, 15, "High-pass sharpening radius.");
-  buttons(b, [{ label: "CRISP", need: "doc", tip: "Add high-pass sharpening.", fn: () => run("Crisp", RG.fx.crisp) }]);
-  slider(b, "Chroma shift", "ca", 1, 20, "Strength of the red/blue lens fringing toward the edges.");
-  buttons(b, [{ label: "CHROMATIC ABERRATION", need: "doc", tip: "Add lens chromatic aberration.", fn: () => run("Chromatic Aberration", RG.fx.chroma) }]);
+  note(FP, "Press a button to add the effect. Then move its slider: the result updates live in Photoshop.");
+  b = section(FP, "GRAIN · GLOW · HALATION", { tip: "Film grain and light that blooms from the brightest parts." });
+  tool(b, { label: "FILM GRAIN", title: "Film Grain", cls: "primary", fn: RG.fx.grain, tip: "Film grain on an Overlay layer.",
+    main: ["Amount", "grainAmt", 1, 100, "Grain strength."],
+    more: (m, live) => {
+      slider(m, "Size", "grainSize", 0, 5, "Grain clump size.", 1, live);
+      slider(m, "Opacity", "grainOp", 1, 100, "Layer opacity.", 1, live);
+      check(m, "Color grain", "grainColor", "RGB grain instead of mono.");
+      if (!RG.CEP) check(m, "Smart Filters (editable later)", "smart", "Double-click Add Noise in the Layers panel later to change it.");
+    } });
+  tool(b, { label: "GLOW + BLOOM", title: "Glow", fn: RG.fx.glow, tip: "A tight glow plus a wide bloom.",
+    main: ["Glow", "glowInt", 1, 100, "Glow strength."],
+    more: (m, live) => {
+      slider(m, "Threshold", "glowThr", 0, 250, "Only parts brighter than this glow.", 1, live);
+      slider(m, "Radius", "glowRadius", 1, 300, "Glow size (scaled to a 3000 px cover).", 1, live);
+    } });
+  tool(b, { label: "HALATION", title: "Halation", fn: RG.fx.halation, tip: "The red-orange fringe film gets around bright light.",
+    main: ["Halation", "halOp", 1, 100, "Halation strength."],
+    more: (m, live) => {
+      color(m, "Color", "halColor", "Halation color.");
+      slider(m, "Radius", "halRadius", 1, 200, "Halation size.", 1, live);
+    } });
 
   b = section(FP, "VIGNETTE · LIGHT LEAK", { tip: "Darken the edges, or burn light in from a corner." });
-  slider(b, "Vignette", "vigAmt", 1, 100, "Vignette strength.");
-  slider(b, "Softness", "vigSoft", 1, 100, "Vignette feather.");
-  buttons(b, [{ label: "VIGNETTE", need: "doc", tip: "Add the vignette layer.", fn: () => run("Vignette", RG.fx.vignette) }]);
-  select(b, "Leak", "leakStyle", RG.LEAKS.map((l) => [l.id, l.name]), "Light leak color.");
-  select(b, "Corner", "leakCorner", RG.CORNERS, "Where the light comes in.");
-  slider(b, "Opacity", "leakOp", 1, 100, "Leak opacity.");
-  buttons(b, [{ label: "LIGHT LEAK", need: "doc", tip: "Add the light leak layer.", fn: () => run("Light Leak", RG.fx.leak) }]);
+  tool(b, { label: "VIGNETTE", title: "Vignette", fn: RG.fx.vignette, tip: "Darken the edges.",
+    main: ["Vignette", "vigAmt", 1, 100, "Vignette strength."],
+    more: (m, live) => slider(m, "Softness", "vigSoft", 1, 100, "Vignette feather.", 1, live) });
+  tool(b, { label: "LIGHT LEAK", title: "Light Leak", fn: RG.fx.leak, tip: "Burn light in from a corner.",
+    select: ["Leak", "leakStyle", RG.LEAKS.map((l) => [l.id, l.name]), "Light leak color."],
+    main: ["Leak", "leakOp", 1, 100, "Leak strength."],
+    more: (m) => select(m, "Corner", "leakCorner", RG.CORNERS, "Where the light comes in.") });
+
+  b = section(FP, "DETAIL", { tip: "Clarity, sharpening and lens chroma." });
+  tool(b, { label: "CLARITY", title: "Clarity", fn: RG.fx.clarity, tip: "Midtone punch.", main: ["Clarity", "clarity", 1, 100, "Midtone punch."] });
+  tool(b, { label: "CRISP", title: "Crisp", fn: RG.fx.crisp, tip: "High-pass sharpening.", main: ["Crisp", "sharpen", 1, 15, "High-pass sharpening radius."] });
+  tool(b, { label: "CHROMATIC ABERRATION", title: "Chromatic Aberration", fn: RG.fx.chroma, tip: "Red/blue lens fringing toward the edges.", main: ["Chroma", "ca", 1, 20, "Strength of the fringing."] });
 
   b = section(FP, "DIRT · TAPE · TEXTURE", { tip: "Dust, scratches, VHS lines and textures." });
-  slider(b, "Dust", "dustAmt", 1, 100, "Amount of dust and scratches.");
-  buttons(b, [{ label: "DUST & SCRATCHES", need: "doc", tip: "Add the dust and scratches layers.", fn: () => run("Dust & Scratches", RG.fx.dust) }]);
-  slider(b, "VHS lines", "vhsOp", 1, 100, "Strength of the tape lines.");
-  buttons(b, [{ label: "VHS LINES", need: "doc", tip: "Add horizontal tape-noise streaks.", fn: () => run("VHS Lines", RG.fx.vhs) }]);
-  slider(b, "Texture", "texOp", 1, 100, "Strength of the generated paper/concrete texture.");
-  buttons(b, [{ label: "GRUNGE TEXTURE", need: "doc", tip: "Add the generated texture layer.", fn: () => run("Grunge Texture", RG.fx.texture) }]);
-  subhead(b, "YOUR OWN TEXTURE PACK");
-  select(b, "Blend", "texFileBlend", [["overlay", "Overlay"], ["softLight", "Soft Light"], ["multiply", "Multiply"], ["screen", "Screen"], ["hardLight", "Hard Light"]], "How the texture mixes with the art.");
-  slider(b, "Opacity", "texFileOp", 1, 100, "Texture opacity.");
-  buttons(b, [{ label: "PLACE TEXTURE FILE…", need: "doc", tip: "Pick any image (paper, film burn, scan). It's placed as a Smart Object and scaled to cover the canvas.", fn: async () => {
-    try {
-      const f = await fs().getFileForOpening({ types: ["jpg", "jpeg", "png", "tif", "tiff", "psd", "webp"] });
-      if (!f) return;
-      const token = await fs().createSessionToken(f);
-      run("Place Texture", (s) => RG.fx.placeTexture(s, token));
-    } catch (e) { RG.toast("Place failed: " + e.message, true); }
-  } }]);
+  tool(b, { label: "DUST & SCRATCHES", title: "Dust & Scratches", fn: RG.fx.dust, tip: "Add dust and scratches.", main: ["Dust", "dustAmt", 1, 100, "Amount of dust and scratches."] });
+  tool(b, { label: "VHS LINES", title: "VHS Lines", fn: RG.fx.vhs, tip: "Horizontal tape-noise streaks.", main: ["VHS", "vhsOp", 1, 100, "Strength of the tape lines."] });
+  tool(b, { label: "GRUNGE TEXTURE", title: "Grunge Texture", fn: RG.fx.texture, tip: "A generated paper/concrete texture.", main: ["Texture", "texOp", 1, 100, "Texture strength."] });
+  { const m = more(b, "YOUR OWN TEXTURE FILE");
+    select(m, "Blend", "texFileBlend", [["overlay", "Overlay"], ["softLight", "Soft Light"], ["multiply", "Multiply"], ["screen", "Screen"], ["hardLight", "Hard Light"]], "How the texture mixes with the art.");
+    slider(m, "Opacity", "texFileOp", 1, 100, "Texture opacity.");
+    buttons(m, [{ label: "PLACE TEXTURE FILE…", need: "doc", tip: "Pick any image (paper, film burn, scan). It's placed as a Smart Object and scaled to cover the canvas.", fn: async () => {
+      try {
+        const f = await fs().getFileForOpening({ types: ["jpg", "jpeg", "png", "tif", "tiff", "psd", "webp"] });
+        if (!f) return;
+        const token = await fs().createSessionToken(f);
+        run("Place Texture", (s) => RG.fx.placeTexture(s, token));
+      } catch (e) { RG.toast("Place failed: " + e.message, true); }
+    } }]); }
 
   /* ================================================================
      GRADE
      ================================================================ */
   const GP = pages.GRADE;
   pageHead(GP, "GRADE", "Color grades built from real adjustment layers, plus the one-click RAZOR FINISH.");
+  note(GP, "Click a grade to try it. Each click replaces the last one, so you can flick through them.");
   b = section(GP, "COLOR GRADE", { tip: "Pick a grade. It's built from Curves, Gradient Map, Color Balance, Vibrance and similar layers." });
   const glist = el("div", "glist");
   b.appendChild(glist);
@@ -718,16 +800,22 @@
       const it = el("div", "gitem" + (S.grade === name ? " on" : ""));
       it.appendChild(strip(RG.GRADES[name].sw));
       it.appendChild(el("div", "gn", name));
-      it.addEventListener("click", () => { S.grade = name; save(); renderGrades(); });
-      it.addEventListener("dblclick", () => { S.grade = name; save(); renderGrades(); if (meets("doc")) run("Grade", (s) => RG.fx.grade(s)); });
-      hover(it, name + ": " + RG.GRADES[name].layers.map((l) => l.name).join(", ") + "  (double-click to apply)");
+      it.addEventListener("click", () => { S.grade = name; save(); renderGrades(); if (meets("doc")) { lastTool = "grade"; run("Grade: " + name, (s) => RG.fx.grade(s)); } });
+      hover(it, name + ": " + RG.GRADES[name].layers.map((l) => l.name).join(", ") + "  (click to try it; it replaces the last grade)");
       glist.appendChild(it);
     }
   }
   renderGrades();
   controls.grade = renderGrades;
-  slider(b, "Intensity", "gradeInt", 1, 100, "Opacity of the grade group.");
-  buttons(b, [{ label: "APPLY GRADE", cls: "primary", need: "doc", tip: "Add the selected grade.", fn: () => run("Grade", (s) => RG.fx.grade(s)) }]);
+  slider(b, "Intensity", "gradeInt", 1, 100, "Strength of the grade. Updates live.", 1, () => {
+    if (lastTool !== "grade" && lastTool !== "gradeStrength") return;
+    lastTool = "gradeStrength";
+    liveRerun("gradeStrength", () => run("Strength", (s) => RG.fx.setStrength(Object.assign({}, s, { opTarget: "grade" })), { quiet: true }));
+  });
+  { buttons(b, [{ label: "▶ TOUR ALL GRADES", cls: "tourbtn", tip: "Tries every grade on your artwork, one after another. Press again to stop on the one you like.", need: "doc", fn: () => {
+      const names = Object.keys(RG.GRADES);
+      tour(names, async (name, n, of) => { S.grade = name; save(); renderGrades(); lastTool = "grade"; await run("Grade: " + name + "  (" + n + "/" + of + ")", (s) => RG.fx.grade(s)); }, names.indexOf(S.grade) + 1);
+    } }]); }
 
   b = section(GP, "RAZOR FINISH", { hero: true, badge: "1-CLICK", tip: "Run the whole finishing chain in one step." });
   const chain = [["grade", "Color grade"], ["clarity", "Clarity"], ["crisp", "Crisp high-pass"], ["glow", "Glow + bloom"], ["halation", "Halation"], ["chroma", "Chromatic aberration"], ["leak", "Light leak"], ["vignette", "Vignette"], ["texture", "Grunge texture"], ["grain", "Film grain"], ["dust", "Dust & scratches"], ["vhs", "VHS lines"]];

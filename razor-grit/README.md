@@ -13,7 +13,10 @@ A Photoshop panel plugin for album cover design, designed and named for **Haider
 |---|---|
 | **AUTO-FIT TYPE** | Type anything and it sizes itself into the area you choose: the whole canvas, a third, a half or **your own marquee selection**. **STACK** makes every line the same width (the classic album title block), **FIT** scales the text as large as it goes, and **STRETCH** fills the box exactly. Margin, alignment, line gap and vertical text are all adjustable. |
 | **Live re-fit** | Edit the words with the Type tool. When you commit, the text re-fits to the same box. |
-| **SMART LAYOUT** | 15 full cover type compositions modeled on how real covers are set, each with a rendered preview tile: Classic, Mixtape, Red Bar, Repeat Wall, Outline Echo, Swiss Grid, Framed, Spine, Film Credits, Ghost Title, Tape Labels, Mirror, Four Corners, Center Stack and Full Bleed. They add accent bars, frames, hairline rules, hollow outline repeats, mirrored reflections and label tapes that hug the words. Fields: artist, title, credit, extra (VOL. 01 / 2026, catalog no.) and an accent color. See `docs/layouts.png`. |
+| **SMART LAYOUT** | 16 cover compositions, each with a preview tile. Click a tile and it builds on your art. **Behind Head** (signature) is the JUNE-style cover: a huge, worn title stretched **behind the subject's head**, with the artist top-left and PROD. top-right pinned to the title's corners. Also Big Behind, Stretch Bottom, Repeat Wall, Outline Echo, Mixtape, Ghost Title, Red Bar, Spine, Film Credits, Tape Labels, Swiss Grid, Framed, Mirror, Four Corners and Classic. **Title texture** is a live slider for the worn-print look. See `docs/layouts.png`. |
+| **CUT OUT SUBJECT** | Select your photo layer (a Smart Object works too) and click. It uses Select Subject, or your own selection if you already made one, and puts a masked copy named `SUBJECT // cutout` above the photo. Layouts marked BEHIND put the title between the photo and the cutout. |
+| **Replace, not stack** | A new look, grade or layout replaces the previous one, so you can flick through them. **◀ ▶** steps to the previous or next preset and applies it. **▶ TOUR** auto-plays every look or grade; click again to stop. |
+| **Live sliders** | Each tool has one main slider. After you apply it once, dragging the slider redoes the result in place, replacing its own history step. Extra settings are under **+ SETTINGS**. |
 | **New UI** | A dark, grungy theme with a distressed logo, grain texture and icon tabs. A context bar shows which layer is selected, and buttons dim when they can't run on it. Every control explains itself when you hover over it. You also get a help toggle, an Undo button, look search, favorites and section open/closed states that are remembered. |
 
 ## What's new in 2.0
@@ -112,9 +115,9 @@ Teal & Orange · Faded Film · Midnight Blue · Blood Noir · Sepia Dust · Acid
 
 ## Typical workflow
 1. **OUTPUT › Create new cover** at 3000 × 3000, then build the artwork.
-2. **TYPE › Auto-Fit Type**: type the title and press **SET TYPE**. Or use **Smart Layout** for artist, title and credit together. Then **Grunge it**.
+2. **TYPE › Smart Layout**: select your photo and press **CUT OUT SUBJECT**, type artist, title and credit, then click **Behind Head**. Use ◀ ▶ to try the others and the Title texture slider for wear. Or use **Auto-Fit Type** for a single title.
 3. With the type selected, **MOTION › Echo** with hollow outlines, then a little **RGB split**.
-4. **LOOKS ›** pick a look, double-click it, and adjust **Strength**.
+4. **LOOKS ›** pick a look and press APPLY (or ▶ TOUR ALL LOOKS), then drag **Strength**. Each new look replaces the last.
 5. **OUTPUT › Export cover**.
 
 ---
