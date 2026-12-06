@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RAZOR GRIT launch story</title>
+<style>
+  :root { --red: #e8282b; --paper: #f2ede4; --ink: #0b0b0b; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; background: var(--ink); color: var(--paper); font-family: "Inter Display", Inter, sans-serif; overflow: hidden; position: relative; }
+  .grain { position: absolute; inset: 0; background: url(../plugin/img/grain.png); opacity: .55; mix-blend-mode: overlay; pointer-events: none; z-index: 20; }
+  .mono { font-family: "JetBrains Mono", monospace; font-weight: 700; letter-spacing: .18em; font-size: 17px; text-transform: uppercase; }
+
+  /* top and bottom 250px sit under Instagram's own buttons: decoration only */
+  .echo { position: absolute; left: -40px; right: -40px; font-weight: 900; font-size: 150px; line-height: .86; letter-spacing: -0.02em;
+          color: transparent; -webkit-text-stroke: 2px rgba(242,237,228,.16); white-space: nowrap; text-transform: uppercase; }
+  .echo.top { top: -34px; }
+  .echo.bot { bottom: -30px; }
+  .echo .solid { -webkit-text-stroke: 0; color: rgba(232,40,43,.22); }
+
+  header { position: absolute; left: 60px; right: 60px; top: 286px; }
+  .topline { display: flex; justify-content: space-between; color: #9a958d; }
+  .topline .red { color: var(--red); }
+  .brand { margin-top: 30px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .brand img { width: 600px; display: block; }
+  .by { font-size: 22px; font-weight: 800; letter-spacing: .32em; padding-bottom: 4px; text-align: right; line-height: 1.5; }
+  .by b { color: var(--red); font-weight: 800; }
+
+  .frame { position: absolute; left: 60px; top: 530px; width: 960px; height: 960px; overflow: hidden; background: #000; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .frame .before { clip-path: polygon(0 0, 57% 0, 37% 100%, 0 100%); }
+  .frame svg { position: absolute; inset: 0; }
+  .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 22px; letter-spacing: .22em; padding: 10px 17px 9px 19px; color: var(--ink); }
+  .tag.b { left: 26px; top: 26px; background: var(--paper); }
+  .tag.a { right: 26px; bottom: 26px; background: var(--red); }
+
+  .headline { position: absolute; left: 60px; top: 1522px; font-size: 76px; font-weight: 900; letter-spacing: -0.015em; word-spacing: .1em; line-height: .9; text-transform: uppercase; }
+  .headline .red { color: var(--red); }
+  .side { position: absolute; right: 60px; top: 1528px; text-align: right; color: #b9b3a9; line-height: 1.8; font-size: 15px; }
+  .cta { display: inline-block; margin-top: 10px; background: var(--paper); color: var(--ink); padding: 8px 15px 7px 17px; font-size: 17px; }
+</style></head>
+<body>
+  <div class="echo top">Razor grit razor grit<br><span class="solid">Razor grit razor grit</span></div>
+  <div class="echo bot">Razor grit razor grit<br>Razor grit razor grit</div>
+
+  <header>
+    <div class="topline mono"><span>Photoshop plugin for album art</span><span class="red">v2.1 // out now</span></div>
+    <div class="brand">
+      <img src="../plugin/img/logo-mark.png" alt="RAZOR GRIT">
+      <div class="by">BY<br><b>HAIDER RAZA</b></div>
+    </div>
+  </header>
+
+  <div class="frame">
+    <img class="after" src="after.webp" alt="">
+    <img class="before" src="before.webp" alt="">
+    <svg viewBox="0 0 960 960">
+      <line x1="547.2" y1="-10" x2="355.2" y2="970" stroke="#e8282b" stroke-width="5"/>
+      <g transform="translate(451.2 480)">
+        <circle r="34" fill="#0b0b0b" stroke="#e8282b" stroke-width="4"/>
+        <path d="M-8 -11 L-19 0 L-8 11 M8 -11 L19 0 L8 11" fill="none" stroke="#f2ede4" stroke-width="4" stroke-linecap="square"/>
+      </g>
+    </svg>
+    <div class="tag b">BEFORE</div>
+    <div class="tag a">AFTER</div>
+  </div>
+
+  <div class="headline">Flat to <span class="red">film.</span><br>One click.</div>
+  <div class="side mono">
+    22 looks · 18 grades<br>16 cover layouts<br>Photoshop 2019 → 2026<br>
+    <span class="cta">DM to get it</span>
+  </div>
+  <div class="grain"></div>
+</body></html>
