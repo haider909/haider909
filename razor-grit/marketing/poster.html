@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RAZOR GRIT launch</title>
+<style>
+  :root { --red: #e8282b; --paper: #f2ede4; --ink: #0b0b0b; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1350px; background: var(--ink); color: var(--paper); font-family: "Inter Display", Inter, sans-serif; overflow: hidden; position: relative; }
+  .grain { position: absolute; inset: 0; background: url(../plugin/img/grain.png); opacity: .55; mix-blend-mode: overlay; pointer-events: none; z-index: 20; }
+  .mono { font-family: "JetBrains Mono", monospace; font-weight: 700; letter-spacing: .18em; font-size: 15px; text-transform: uppercase; }
+
+  header { position: absolute; left: 60px; right: 60px; top: 48px; }
+  .topline { display: flex; justify-content: space-between; color: #9a958d; }
+  .topline .red { color: var(--red); }
+  .brand { margin-top: 26px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .brand img { width: 560px; display: block; }
+  .by { font-size: 22px; font-weight: 800; letter-spacing: .32em; padding-bottom: 4px; }
+  .by b { color: var(--red); font-weight: 800; }
+
+  .frame { position: absolute; left: 60px; top: 232px; width: 960px; height: 960px; overflow: hidden; background: #000; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .frame .before { clip-path: polygon(0 0, 57% 0, 37% 100%, 0 100%); }
+  .frame svg { position: absolute; inset: 0; }
+  .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 20px; letter-spacing: .22em; padding: 9px 16px 8px 18px; color: var(--ink); }
+  .tag.b { left: 26px; top: 26px; background: var(--paper); }
+  .tag.a { right: 26px; bottom: 26px; background: var(--red); }
+
+  footer { position: absolute; left: 60px; right: 60px; top: 1214px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .headline { font-size: 64px; font-weight: 900; letter-spacing: -0.015em; word-spacing: .1em; line-height: .9; text-transform: uppercase; }
+  .headline .red { color: var(--red); }
+  .facts { text-align: right; color: #b9b3a9; line-height: 1.75; font-size: 14px; }
+  .cta { display: inline-block; margin-top: 8px; background: var(--paper); color: var(--ink); padding: 7px 14px 6px 16px; }
+</style></head>
+<body>
+  <header>
+    <div class="topline mono"><span>Photoshop plugin for album art</span><span class="red">v2.1 // out now</span></div>
+    <div class="brand">
+      <img src="../plugin/img/logo-mark.png" alt="RAZOR GRIT">
+      <div class="by">BY <b>HAIDER RAZA</b></div>
+    </div>
+  </header>
+
+  <div class="frame">
+    <img class="after" src="after.webp" alt="">
+    <img class="before" src="before.webp" alt="">
+    <svg viewBox="0 0 960 960">
+      <line x1="547.2" y1="-10" x2="355.2" y2="970" stroke="#e8282b" stroke-width="5"/>
+      <g transform="translate(451.2 480)">
+        <circle r="34" fill="#0b0b0b" stroke="#e8282b" stroke-width="4"/>
+        <path d="M-8 -11 L-19 0 L-8 11 M8 -11 L19 0 L8 11" fill="none" stroke="#f2ede4" stroke-width="4" stroke-linecap="square"/>
+      </g>
+    </svg>
+    <div class="tag b">BEFORE</div>
+    <div class="tag a">AFTER</div>
+  </div>
+
+  <footer>
+    <div class="headline">Flat to <span class="red">film.</span><br>One click.</div>
+    <div class="facts mono">
+      22 looks · 18 grades · 16 cover layouts<br>
+      grunge &amp; kinetic type · subject cutout<br>
+      Photoshop 2019 → 2026<br>
+      <span class="cta">link in bio</span>
+    </div>
+  </footer>
+  <div class="grain"></div>
+</body></html>
