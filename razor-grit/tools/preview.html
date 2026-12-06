@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Browser preview of the Razor Grit panel with Photoshop mocked (UI check only). -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../plugin/styles.css">
+<script>
+window.require = function (m) {
+  if (m === "photoshop") return {
+    app: { activeDocument: null }, core: { executeAsModal: async (f) => f({ hostControl: {} }) },
+    action: { batchPlay: async () => [] }, constants: { LayerKind: {}, ElementPlacement: {}, BlendMode: {} }
+  };
+  if (m === "uxp") return { storage: { localFileSystem: {} } };
+};
+</script></head>
+<body>
+<div id="app">
+  <header class="hdr"><div class="brand"><span class="logo">RAZOR<span class="slash">/</span>GRIT</span><span class="ver" id="ver">v2.0</span></div><div class="by">by HAIDER RAZA</div></header>
+  <nav class="tabs" id="tabs"></nav><main class="body" id="body"></main>
+  <footer class="status" id="status">Ready. Every effect is one undo step.</footer>
+</div>
+<script src="../plugin/js/looks.js"></script><script src="../plugin/js/ps.js"></script>
+<script src="../plugin/js/effects.js"></script><script src="../plugin/js/ui.js"></script>
+</body></html>
