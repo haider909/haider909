@@ -39,9 +39,21 @@ M.newDoc(true);
   for (let t = 0; t < tabs; t++) {
     await page.click("#tabs > :nth-child(" + (t + 1) + ")");
     await page.waitForTimeout(200);
-    const btns = page.locator("#body button:visible, #body .btn:visible");
-    const n = await btns.count();
-    for (let i = 0; i < n; i++) {
+    // accordion: open each section in turn (also the "more" toggles) and click its buttons
+    const heads = page.locator("#body .page.on .sec-h");
+    const nh = await heads.count();
+    const groups = nh ? [] : [null];
+    for (let h = 0; h < nh; h++) groups.push(h);
+    for (const h of groups) {
+     if (h != null) {
+      const sec = page.locator("#body .page.on .sec").nth(h);
+      if (/closed/.test(await sec.getAttribute("class"))) await heads.nth(h).click();
+      const mores = sec.locator(".more");
+      for (let m = 0; m < await mores.count(); m++) await mores.nth(m).click();
+     }
+     const btns = page.locator("#body .page.on .btn:visible");
+     const n = await btns.count();
+     for (let i = 0; i < n; i++) {
       const b = btns.nth(i);
       const lab = (await b.textContent()).trim();
       if (/DELETE|RESET|^SAVE CURRENT/.test(lab)) continue;
@@ -49,10 +61,14 @@ M.newDoc(true);
       await b.click();
       await idle();
       results.push({ tab: t, lab, msg: await status(), run: lastRun });
+      if (/IMPORT/.test(lab)) await page.selectOption(".gsel", "All");
+     }
     }
   }
   await page.click("#tabs > :nth-child(1)");
   await page.waitForTimeout(200);
+  await page.selectOption(".gsel", "All"); // IMPORT switched the filter to "My looks"
+  await page.waitForTimeout(150);
   const cards = page.locator("#body .card:visible");
   const nc = await cards.count();
   for (let i = 0; i < nc; i++) {

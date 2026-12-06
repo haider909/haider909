@@ -57,7 +57,7 @@
   Array.from(document.querySelectorAll("[data-tip]")).forEach((n) => hover(n, n.getAttribute("data-tip")));
 
   /* ---------- help toggle ---------- */
-  let helpOn = localStorage.getItem(HKEY) !== "0";
+  let helpOn = localStorage.getItem(HKEY) === "1"; // simple by default: hover tips only
   const helpCls = () => (helpOn ? "" : " helpoff");
   const helpBtn = document.getElementById("help");
   function applyHelp() {
@@ -130,39 +130,51 @@
   const controls = {};
   let secCount = {};
 
-  function pageHead(page, title, sub) {
-    const h = el("div", "pagehead");
-    h.appendChild(el("div", "t", title));
-    h.appendChild(el("div", "s", sub));
-    page.appendChild(h);
-  }
+  function pageHead() {} // removed: the tab already says where you are
+  /* accordion: one section open per tab, so each tab reads as a short list */
+  const OKEY = "razorgrit.open";
+  const openMap = jget(OKEY, {});
   function section(page, title, opts) {
     opts = opts || {};
-    const id = page._name + ":" + title;
-    secCount[page._name] = (secCount[page._name] || 0) + 1;
-    const isClosed = closed.has(id) || (opts.closed && !closed.has("open:" + id));
-    const sec = el("div", "sec" + (opts.hero ? " hero" : "") + (isClosed ? " closed" : ""));
+    const pg = page._name;
+    page._secs = page._secs || [];
+    const first = page._secs.length === 0;
+    const isOpen = openMap[pg] != null ? openMap[pg] === title : first && !opts.closed;
+    const cls = (open) => "sec" + (opts.hero ? " hero" : "") + (open ? "" : " closed");
+    const sec = el("div", cls(isOpen));
     const h = el("div", "sec-h");
-    h.appendChild(el("span", "sec-n", String(secCount[page._name]).padStart(2, "0")));
     h.appendChild(el("span", "sec-t", title));
-    if (opts.badge) h.appendChild(el("span", "sec-badge", opts.badge));
-    const chev = el("span", "chev", isClosed ? "+" : "–");
+    const chev = el("span", "chev", isOpen ? "–" : "+");
     h.appendChild(chev);
     hover(h, opts.tip);
+    const rec = { sec, chev, cls };
+    page._secs.push(rec);
     h.addEventListener("click", () => {
-      const nowClosed = sec.className.indexOf("closed") < 0;
-      sec.className = "sec" + (opts.hero ? " hero" : "") + (nowClosed ? " closed" : "");
-      chev.textContent = nowClosed ? "+" : "–";
-      closed.delete(id); closed.delete("open:" + id);
-      if (nowClosed && !opts.closed) closed.add(id);
-      if (!nowClosed && opts.closed) closed.add("open:" + id);
-      jset(CKEY, Array.from(closed));
+      const open = sec.className.indexOf("closed") >= 0;
+      for (const r of page._secs) { r.sec.className = r.cls(false); r.chev.textContent = "+"; }
+      if (open) { sec.className = cls(true); chev.textContent = "–"; try { sec.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+      openMap[pg] = open ? title : "";
+      jset(OKEY, openMap);
     });
     const b = el("div", "sec-b");
     sec.appendChild(h);
     sec.appendChild(b);
     page.appendChild(sec);
     return b;
+  }
+  /* advanced controls hidden behind a toggle */
+  function more(p, label) {
+    const t = el("div", "more", "+ " + (label || "MORE OPTIONS"));
+    const box = el("div", "more-b");
+    box.style.display = "none";
+    t.addEventListener("click", () => {
+      const on = box.style.display === "none";
+      box.style.display = on ? "block" : "none";
+      t.textContent = (on ? "– " : "+ ") + (label || "MORE OPTIONS");
+    });
+    p.appendChild(t);
+    p.appendChild(box);
+    return box;
   }
   function row(p, label, tipText) {
     const r = el("div", "row");
@@ -318,7 +330,7 @@
   const TP = pages.TYPE;
   pageHead(TP, "TYPE", "Type anything. Razor Grit sizes it and sets it in place for you.");
 
-  let b = section(TP, "AUTO-FIT TYPE", { hero: true, badge: "NEW", tip: "Type, choose where it goes, and the text sizes itself to fill that space exactly." });
+  let b = section(TP, "AUTO-FIT TYPE", { hero: true, tip: "Type, choose where it goes, and the text sizes itself to fill that space exactly." });
   area(b, "fitText", "Type anything…\nOne line per row", "Your text. Press Enter for a new line. In STACK mode every line becomes the same width.");
   seg(b, "Mode", "fitMode", [
     ["stack", "STACK", "Every line scaled to the same width and stacked tight: the classic album title block."],
@@ -326,12 +338,6 @@
     ["fill", "STRETCH", "Stretched to fill the box exactly. Condensed, aggressive, grungy."]
   ], "How the text fills the space.", () => paintModeHints());
   select(b, "Fit into", "fitArea", RG.FIT_AREAS, "The space the text fills. 'My marquee selection' uses whatever you've drawn with the Marquee tool (M).");
-  slider(b, "Margin %", "fitMargin", 0, 30, "Breathing room between the text and the edge of the area.");
-  seg(b, "Align", "fitAlign", [["left", "LEFT"], ["center", "CENTER"], ["right", "RIGHT"]], "Horizontal alignment inside the area.");
-  seg(b, "Vertical", "fitVAlign", [["top", "TOP"], ["middle", "MIDDLE"], ["bottom", "BOTTOM"]], "Vertical alignment inside the area.");
-  slider(b, "Line gap %", "fitGap", 0, 20, "STACK mode: the space between lines, as a percentage of the width.");
-  check(b, "Vertical text (rotate 90°)", "fitVertical", "FIT/STRETCH: rotates the text to run up the side before fitting it.");
-  if (!RG.CEP) check(b, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
   const modeHint = el("div", "hint help");
   b.appendChild(modeHint);
   function paintModeHints() {
@@ -351,16 +357,22 @@
     { label: "MOVE TO AREA", need: "fit", tip: "Re-fit the selected text into the area, mode and alignment chosen above.", fn: () => run("Fit to Area", (s) => RG.fit.refit(s, true)) }
   ]);
   hint(b, "Tip: draw a marquee anywhere, choose 'My marquee selection', and SET TYPE fills it exactly.");
+  { const b2 = more(b, "ALIGN, MARGIN, SPACING");
+  slider(b2, "Margin %", "fitMargin", 0, 30, "Breathing room between the text and the edge of the area.");
+  seg(b2, "Align", "fitAlign", [["left", "LEFT"], ["center", "CENTER"], ["right", "RIGHT"]], "Horizontal alignment inside the area.");
+  seg(b2, "Vertical", "fitVAlign", [["top", "TOP"], ["middle", "MIDDLE"], ["bottom", "BOTTOM"]], "Vertical alignment inside the area.");
+  slider(b2, "Line gap %", "fitGap", 0, 20, "STACK mode: the space between lines, as a percentage of the width.");
+  check(b2, "Vertical text (rotate 90°)", "fitVertical", "FIT/STRETCH: rotates the text to run up the side before fitting it.");
+  if (!RG.CEP) check(b2, "Live: re-fit automatically after I edit the text", "fitLive", "Edit the text in Photoshop with the Type tool and Razor Grit re-fits it to the same box when you commit.");
+  }
 
   b = section(TP, "SMART LAYOUT", { tip: "Artist, title and credit placed into a ready-made album cover layout in one click." });
   text(b, "Artist", "layArtist", "The artist name. Usually set small.");
   area(b, "layTitle", "TITLE\nOne line per row", "The release title. Usually the big one.");
   text(b, "Credit", "laySub", "Optional small line, e.g. PROD. HAIDER RAZA or a release date.");
-  text(b, "Extra", "layExtra", "Small label some layouts use, e.g. VOL. 01 / 2026, a catalog number or a record label. Leave it empty to skip.");
-  color(b, "Accent", "layAccent", "Color of the bars, spines and tapes some layouts draw. Text on them is set in black.");
   const lgrid = el("div", "lgrid");
   b.appendChild(lgrid);
-  const layHint = el("div", "hint");
+  const layHint = el("div", "hint help");
   b.appendChild(layHint);
   const LAY_FILL = { accent: () => "#" + (S.layAccent || "E8282B"), dark: () => "#0a0a0a", paper: () => "#efe8da", main: () => "#d8d2c8", other: () => "#d8d2c8" };
   function miniBox(mini, bx, cls) {
@@ -406,7 +418,10 @@
   }
   renderLayouts();
   controls.layout = renderLayouts;
-  buttons(b, [{ label: "BUILD LAYOUT", cls: "primary", need: "doc", tip: "Set all three texts into the chosen layout, auto-fitted, in one group.", fn: () => run("Smart Layout", RG.fit.buildLayout) }]);
+  buttons(b, [{ label: "BUILD LAYOUT", cls: "primary big", need: "doc", tip: "Set all texts into the chosen layout, auto-fitted, in one group.", fn: () => run("Smart Layout", RG.fit.buildLayout) }]);
+  { const b2 = more(b, "EXTRA LABEL & ACCENT COLOR");
+    text(b2, "Extra", "layExtra", "Small label some layouts use, e.g. VOL. 01 / 2026, a catalog number or a record label. Leave it empty to skip.");
+    color(b2, "Accent", "layAccent", "Color of the bars, spines and tapes some layouts draw. Text on them is set in black."); }
 
   b = section(TP, "FONTS & COLOR", { tip: "Shared type settings for Auto-Fit, Smart Layout and Create Type." });
   subhead(b, "TITLE / MAIN TEXT");
@@ -458,25 +473,28 @@
   const sr = el("div", "search");
   const q = el("input", "txt");
   q.type = "text";
-  q.placeholder = "Search looks, e.g. drill, warm, neon…";
+  q.placeholder = "Search…";
   q.addEventListener("input", () => { query = q.value.toLowerCase(); renderGrid(); });
+  const chips = el("select", "sel gsel");
+  chips.addEventListener("change", () => { genre = chips.value; renderGrid(); });
+  hover(chips, "Show looks for one genre, your favorites or your own saved looks.");
+  sr.appendChild(chips);
   sr.appendChild(q);
   LP.appendChild(sr);
-  const chips = el("div", "chips");
   const lookbox = el("div", "lookbox");
   const grid = el("div", "grid");
-  LP.appendChild(chips);
   LP.appendChild(lookbox);
   LP.appendChild(grid);
 
   const allLooks = () => RG.LOOKS.concat(userLooks().map((u) => Object.assign({ genre: "Mine", user: true }, u)));
   function renderChips() {
     chips.innerHTML = "";
-    for (const g of ["★ Favs"].concat(RG.GENRES)) {
-      const c = el("div", "chip" + (g === genre ? " on" : ""), g);
-      c.addEventListener("click", () => { genre = g; renderChips(); renderGrid(); });
-      chips.appendChild(c);
+    for (const g of RG.GENRES.slice(0, 1).concat(["★ Favs"], RG.GENRES.slice(1))) {
+      const o = el("option", "", g === "All" ? "All genres" : g === "Mine" ? "My looks" : g);
+      o.value = g;
+      chips.appendChild(o);
     }
+    chips.value = genre;
   }
   function matches(lk) {
     if (genre === "★ Favs" && !favs.has(lk.id)) return false;
@@ -524,14 +542,16 @@
     lookbox.innerHTML = "";
     if (!selected) {
       lookbox.appendChild(el("div", "h", "PICK A LOOK"));
-      lookbox.appendChild(el("div", "recipe", "Click a card to see its recipe. Double-click to apply it straight away."));
+      lookbox.appendChild(el("div", "recipe", "Click a look, then APPLY. Or double-click it."));
     } else {
       lookbox.appendChild(el("div", "h", selected.name.toUpperCase()));
       lookbox.appendChild(strip(selected.sw || ["333333", "777777", "BBBBBB"]));
       lookbox.appendChild(el("div", "recipe", selected.desc || "Your saved look."));
+      const rc = el("div", "help");
+      lookbox.appendChild(rc);
       const g = (selected.set && selected.set.grade) || S.grade;
-      lookbox.appendChild(el("div", "recipe", "Recipe: " + selected.steps.map((x) => (x === "grade" ? "Grade (" + g + ")" : NICE[x] || x)).join(" › ")));
-      if (selected.type && selected.type.length) lookbox.appendChild(el("div", "recipe", "Type FX (optional): " + selected.type.map((t) => TNICE[t] || t).join(", ")));
+      rc.appendChild(el("div", "recipe", "Recipe: " + selected.steps.map((x) => (x === "grade" ? "Grade (" + g + ")" : NICE[x] || x)).join(" › ")));
+      if (selected.type && selected.type.length) rc.appendChild(el("div", "recipe", "Type FX (optional): " + selected.type.map((t) => TNICE[t] || t).join(", ")));
     }
     slider(lookbox, "Strength", "lookStrength", 1, 100, "Opacity of the look's group. You can change it later in the Layers panel.");
     check(lookbox, "Also style the selected type layer", "lookWithType", "Also apply the look's type FX, such as grunge or RGB split, to the selected layer.");

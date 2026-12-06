@@ -26,15 +26,17 @@ body {
   font-size: 11px;
 }
 #app { display: flex; flex-direction: column; height: 100vh; }
+/* fixed bars never shrink (older Photoshop builds squash them otherwise) */
+#app > .hdr, #app > .torn, #app > .ctx, #app > .tabs, #app > .foot { flex: 0 0 auto; }
 
 /* ---------- header ---------- */
 .hdr {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;
-  padding: 10px 10px 4px 10px;
+  padding: 7px 8px 3px 9px;
   background-color: #080808;
   background-image: url("img/grain.png");
 }
-.logo { width: 232px; height: 43.5px; }
+.logo { width: 150px; height: 28px; }
 .hdr-r { display: flex; flex-direction: row; }
 .ibtn {
   margin-left: 4px; padding: 4px 7px; font-size: 9px; font-weight: 800; letter-spacing: 1px;
@@ -42,11 +44,11 @@ body {
 }
 .ibtn:hover { color: var(--text); border-color: var(--red); }
 .ibtn.on { color: #fff; background-color: var(--red); border-color: var(--red); }
-.torn { width: 100%; height: 7px; display: block; background-color: #080808; }
+.torn { width: 100%; height: 5px; display: block; background-color: #080808; }
 
 /* ---------- context bar ---------- */
 .ctx {
-  display: flex; flex-direction: row; align-items: center; padding: 6px 10px;
+  display: flex; flex-direction: row; align-items: center; padding: 4px 9px;
   background-color: #101011; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 10px;
 }
 .dot { width: 7px; height: 7px; border-radius: 4px; background-color: var(--mute); margin-right: 7px; flex: 0 0 7px; }
@@ -57,8 +59,8 @@ body {
 
 /* ---------- tabs ---------- */
 .tabs { display: flex; flex-direction: row; background-color: #0a0a0b; border-bottom: 1px solid var(--line); }
-.tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; padding: 7px 0 5px 0; cursor: pointer; border-bottom: 2px solid transparent; }
-.tab img { width: 18px; height: 18px; opacity: 0.55; }
+.tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; padding: 6px 0 4px 0; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab img { width: 16px; height: 16px; flex: 0 0 16px; opacity: 0.55; }
 .tab span { margin-top: 3px; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; color: var(--mute); }
 .tab:hover img { opacity: 0.9; }
 .tab:hover span { color: var(--dim); }
@@ -67,7 +69,7 @@ body {
 .tab.on span { color: var(--text); }
 
 /* ---------- body ---------- */
-.body { flex: 1 1 auto; overflow-y: auto; padding: 10px 9px 18px 9px; }
+.body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 8px 18px 8px; }
 .page { display: none; }
 .page.on { display: block; }
 .pagehead { margin: 2px 2px 10px 2px; }
@@ -80,7 +82,10 @@ body {
   border: 1px solid var(--line); border-left: 3px solid var(--red); margin-bottom: 9px;
 }
 .sec.hero { border: 1px solid var(--redd); border-left: 3px solid var(--red); background-color: #1a1112; }
-.sec-h { display: flex; flex-direction: row; align-items: center; padding: 8px 9px; cursor: pointer; }
+.sec-h { display: flex; flex-direction: row; align-items: center; padding: 9px 10px; cursor: pointer; }
+.sec-h:hover .sec-t { color: #fff; }
+.sec.closed { border-left-color: var(--line2); background-color: #121214; }
+.sec.closed .sec-t { color: var(--dim); }
 .sec-n { color: var(--red); font-weight: 900; font-size: 11px; margin-right: 8px; letter-spacing: 1px; }
 .sec-t { flex: 1 1 auto; font-weight: 900; font-size: 11px; letter-spacing: 1.8px; }
 .sec-badge { font-size: 8px; font-weight: 800; letter-spacing: 1px; color: #fff; background-color: var(--red); padding: 2px 5px; margin-right: 8px; }
@@ -109,7 +114,10 @@ textarea.area {
 .chk { display: flex; flex-direction: row; align-items: center; margin: 5px 0; color: var(--text); cursor: pointer; font-size: 10px; }
 .chk input { margin: 0 7px 0 0; accent-color: var(--red); }
 .hint { color: var(--dim); font-size: 10px; margin: 4px 0 6px 0; line-height: 14px; }
-.helpoff .hint.help { display: none; }
+.helpoff .help { display: none; }
+.more { color: var(--dim); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; padding: 8px 0 2px 0; cursor: pointer; border-top: 1px dashed var(--line2); margin-top: 8px; }
+.more:hover { color: var(--text); }
+.more-b { padding-top: 2px; }
 
 /* segmented control */
 .seg { flex: 1 1 auto; display: flex; flex-direction: row; border: 1px solid var(--line2); }
@@ -137,7 +145,9 @@ textarea.area {
 .busy .btn { opacity: 0.4; }
 
 /* ---------- looks ---------- */
-.search { display: flex; flex-direction: row; margin-bottom: 6px; }
+.search { display: flex; flex-direction: row; margin-bottom: 8px; }
+.search .gsel { flex: 0 0 46%; margin-right: 6px; min-width: 0; }
+.search .txt { flex: 1 1 0; width: 0; min-width: 0; }
 .chips { display: flex; flex-direction: row; flex-wrap: wrap; margin: 0 -2px 8px -2px; }
 .chip {
   padding: 3px 7px; margin: 2px; border: 1px solid var(--line2); color: var(--dim); cursor: pointer;
@@ -159,7 +169,7 @@ textarea.area {
 .star { color: var(--mute); font-size: 12px; padding-left: 4px; }
 .star.on { color: var(--red); }
 .card-g { padding: 0 6px 6px 6px; color: var(--mute); font-size: 9px; }
-.lookbox { background-color: #1a1112; background-image: url("img/grain.png"); border: 1px solid var(--redd); border-left: 3px solid var(--red); padding: 10px; margin-bottom: 10px; min-height: 222px; }
+.lookbox { background-color: #1a1112; background-image: url("img/grain.png"); border: 1px solid var(--redd); border-left: 3px solid var(--red); padding: 10px; margin-bottom: 10px; min-height: 150px; }
 .lookbox .h { font-size: 14px; font-weight: 900; letter-spacing: 2px; margin-bottom: 6px; }
 .lookbox .strip { height: 10px; margin-bottom: 6px; }
 .recipe { color: var(--dim); font-size: 10px; margin: 3px 0; line-height: 14px; }
@@ -194,6 +204,6 @@ textarea.area {
 .foot { background-color: #080808; border-top: 1px solid var(--line); }
 .bar { height: 2px; background-color: #080808; }
 .bar-in { height: 2px; width: 0; background-color: var(--red); }
-.tip { padding: 7px 10px; color: var(--dim); font-size: 10px; line-height: 13px; min-height: 26px; }
+.tip { padding: 5px 9px; color: var(--dim); font-size: 10px; line-height: 13px; min-height: 26px; }
 .tip.err { color: #ff6b5a; }
 .tip.ok { color: #9fe08a; }
