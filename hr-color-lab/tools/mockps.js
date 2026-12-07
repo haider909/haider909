@@ -318,6 +318,27 @@
           finally { if (suspended) { restore(suspended.snap); suspended = null; } inModal = false; }
         }
       },
+      /* imaging.getPixels: a small synthetic scene lit by opt.light ([r,g,b] multipliers),
+         so Auto White Balance has a known answer */
+      imaging: opt.noImaging ? undefined : {
+        async getPixels(o) {
+          if (o.documentID !== doc.id) throw new Error("getPixels: unknown document");
+          if (o.layerID != null) { const l = byId(o.layerID); if (!l) throw new Error("getPixels: no layer " + o.layerID); if (l.kind === "group") throw new Error("getPixels: a group has no pixels"); }
+          api.pixelReads.push({ layerID: o.layerID == null ? null : o.layerID, inModal });
+          const light = opt.light || [1.18, 1, 0.8], w = 96, h = 64, data = new Uint8Array(w * h * 3);
+          const pal = [[0.5, 0.5, 0.5], [0.2, 0.2, 0.2], [0.8, 0.8, 0.8], [0.6, 0.25, 0.2], [0.2, 0.4, 0.6], [0.3, 0.5, 0.25]];
+          let sd = 11;
+          for (let i = 0; i < w * h; i++) {
+            const p = pal[Math.floor(((i % w) / w) * pal.length)];
+            sd = (sd * 16807) % 2147483647;
+            const k = 0.4 + (sd / 2147483647) * 0.9;
+            for (let c = 0; c < 3; c++) data[i * 3 + c] = Math.round(255 * Math.pow(Math.min(1, p[c] * k * light[c]), 1 / 2.2));
+          }
+          let disposed = false;
+          return { imageData: { width: w, height: h, components: 3, async getData() { if (disposed) throw new Error("disposed"); return data; }, dispose() { disposed = true; } }, sourceBounds: { left: 0, top: 0, right: W, bottom: H } };
+        }
+      },
+      pixelReads: [],
       action: {
         async batchPlay(list) { const out = []; for (const d of list) out.push(await play(d)); return out; },
         addNotificationListener(ev, fn) { listeners.push(fn); }

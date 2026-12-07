@@ -1,10 +1,10 @@
-HR COLOR LAB 1.1 - for Photoshop 2023, 2024, 2025 and 2026 (Windows and Mac)
+HR COLOR LAB 1.2 - for Photoshop 2023, 2024, 2025 and 2026 (Windows and Mac)
 by Haider Raza
 
 Close Photoshop first. Use whichever method works; you only need one.
 
 METHOD 1 - double-click (easiest)
-  Double-click HR-COLOR-LAB-1.1.0.ccx. Creative Cloud asks "Install HR COLOR LAB?"
+  Double-click HR-COLOR-LAB-1.2.0.ccx. Creative Cloud asks "Install HR COLOR LAB?"
   Click Install. (If it warns it's not from the Adobe Marketplace, click OK.)
   If nothing happens: right-click the .ccx > Open with > Creative Cloud.
 

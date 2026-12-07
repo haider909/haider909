@@ -1,4 +1,4 @@
-# HR COLOR LAB 1.1: cinematic color grading for Photoshop, by Haider Raza
+# HR COLOR LAB 1.2: cinematic color grading for Photoshop, by Haider Raza
 
 **HR COLOR LAB** (HR for Haider Raza) is a docked Photoshop panel for cinematic color grading. It does grading only: exposure, tone, white balance, color wheels, split toning and HSL, plus halation, glow, dreamy diffusion, anamorphic streaks, film grain, vignette, cinema bars and 16 surreal filters, including a family of inverse effects. Every control is a slider, and every change is non-destructive and undoable.
 
@@ -43,8 +43,19 @@ When you change a value, HR COLOR LAB compares the new settings with what is alr
 - A change that alters nothing in the document (for example, a hue on a module that is switched off) creates no history state.
 - Your brush strokes and other edits in between are fine. Undoing past them lands on the right settings.
 
-### 5 · Guided tour
-On first launch a 14-step spotlight tour walks through Smart Source, the five rooms, the Look Chart, sliders, modules, wheels, optics, film, surreal FX, looks, stills and undo/redo. Use **← →** to step, **Esc** to leave, and the **?** button to replay it any time.
+### 5 · Auto white balance
+In **GRADE › White Balance**, **AUTO** measures your *original* image (the Smart Source, never the graded result) and finds the color of the light:
+- **NEUTRAL** removes the cast completely: grays become gray.
+- **KEEP MOOD** removes half, so golden hour stays golden and tungsten stays cozy.
+
+It reads a downscaled copy of the pixels and ignores clipped and near-black areas. It averages the whole image, then refines using only the areas that look neutral, and blends in the brightest highlights. It then sets **Temperature** and **Tint** for you, as one undoable step. Nothing is hidden: fine-tune the sliders, or undo. The footer says what it found, for example *"warm light → Temperature −42, Tint +3"*, and warns when an image has few neutral tones.
+
+Temperature and Tint work like a camera's white balance: a gain on each color channel that keeps overall brightness, with a soft shoulder so whites stay white. That is why AUTO can neutralize a cast in the shadows, mid-tones and highlights at the same time. It needs Photoshop 2023 (v24.2) or newer.
+
+![Auto white balance](docs/panel-auto-wb.png)
+
+### 6 · Guided tour
+On first launch a 15-step spotlight tour walks through Smart Source, the five rooms, the Look Chart, sliders, modules, auto white balance, wheels, optics, film, surreal FX, looks, stills and undo/redo. Use **← →** to step, **Esc** to leave, and the **?** button to replay it any time.
 
 ![Tour](docs/tour-2-smart-source.png)
 
@@ -64,7 +75,7 @@ Every module card has a **power button** (bypass: hides it without losing the se
 
 | Room | Controls (all sliders) |
 |---|---|
-| **GRADE** | **Look Chart**: your grade emulated live on a grey ramp and 8 memory colors (skin, deep skin, sky, foliage, sunset, neon, night, steel), original and graded side by side. **Grade Strength.** **Exposure & Tone:** Exposure (EV), Contrast, Pivot, Highlights, Shadows, Whites, Blacks, Film Fade, Roll-off (film shoulder). **White Balance:** Temperature, Tint. **Color Wheels:** Lift, Gamma, Gain and Offset (hue and amount by dragging, a Level slider under each, exact values on request). **Split Toning:** shadow hue and amount, highlight hue and amount, Balance. **Color Mixer:** hue, saturation and lightness for reds, yellows, greens, cyans, blues and magentas. **Color & Density:** Vibrance, Saturation, Bleach Bypass. |
+| **GRADE** | **Look Chart**: your grade emulated live on a grey ramp and 8 memory colors (skin, deep skin, sky, foliage, sunset, neon, night, steel), original and graded side by side. **Grade Strength.** **Exposure & Tone:** Exposure (EV), Contrast, Pivot, Highlights, Shadows, Whites, Blacks, Film Fade, Roll-off (film shoulder). **White Balance:** **AUTO** (Neutral or Keep Mood), Temperature, Tint. **Color Wheels:** Lift, Gamma, Gain and Offset (hue and amount by dragging, a Level slider under each, exact values on request). **Split Toning:** shadow hue and amount, highlight hue and amount, Balance. **Color Mixer:** hue, saturation and lightness for reds, yellows, greens, cyans, blues and magentas. **Color & Density:** Vibrance, Saturation, Bleach Bypass. |
 | **OPTICS** | **Halation:** Amount, Spread◆, Threshold◆, Hue, Saturation. **Glow & Bloom:** Amount, Radius◆, Threshold◆, Warmth. **Dreamy Diffusion:** Mist / Black Mist / Orton / Velvet, Amount, Softness◆, Haze. **Anamorphic Streak:** Amount, Length◆, Threshold◆, Hue. |
 | **FILM** | **Film Grain:** presets (Fine 35, Vision 35, Super 16, Super 8), Amount, Size◆, Roughness◆, Color, Shadow Protect, Highlight Protect. **Vignette:** Amount (darken or brighten), Size◆, Feather◆, Roundness◆. **Cinema Bars:** 1.85, 2.00, 2.39, 2.76, Opacity. |
 | **SURREAL** | 16 filters in three families, with preview tiles, plus Amount and a per-filter Character slider. **Color:** Aerochrome (infrared false color), Day for Night, Sabattier (solarization), Chroma Drift, Heat Vision, Neon Dream. **Inverse:** Inverse Cosmos (opposite colors, same light), Antimatter (opposite light, same colors), Film Negative (an uncut negative with its amber mask), Eclipse (only the shadows turn negative, behind a ring of black), X-Ray (a glowing radiograph), Channel Flip (inverts red, green or blue alone). **Scene:** Prism Split, Mirror Realm, Ghost Echo, Liquid Dream. |
@@ -84,8 +95,8 @@ All looks are original recipes. Film-stock names are avoided on purpose.
 ---
 
 ## Install (Photoshop 2023 / v24 or newer, Windows and Mac)
-Download **`dist/HR-COLOR-LAB-1.1.0-Photoshop2023-2026.zip`**, unzip it, close Photoshop, then use one of these:
-1. **Double-click `HR-COLOR-LAB-1.1.0.ccx`.** Creative Cloud installs it.
+Download **`dist/HR-COLOR-LAB-1.2.0-Photoshop2023-2026.zip`**, unzip it, close Photoshop, then use one of these:
+1. **Double-click `HR-COLOR-LAB-1.2.0.ccx`.** Creative Cloud installs it.
 2. **Installer script:** `Install HR COLOR LAB 2023-2026 (Windows).bat` or `(Mac).command`. It uses Adobe's own plugin installer, or copies the plugin into Photoshop's Plug-ins folder.
 3. **Copy it yourself:** put `HR COLOR LAB plugin folder` into `Photoshop 202x/Plug-ins/` and rename it to `HR COLOR LAB`.
 4. **UXP Developer Tool:** Add Plugin › `plugin/manifest.json` › Load.
@@ -115,11 +126,11 @@ hr-color-lab/
 │       └── tour.js         the guided tour
 ├── tools/
 │   ├── mockps.js           stateful Photoshop mock: layer tree, modal scopes, history states; throws where Photoshop would refuse
-│   ├── smoke.js            end-to-end engine tests (414 checks)
+│   ├── smoke.js            end-to-end engine tests (444 checks)
 │   ├── build_preview.js    → preview.html: the real panel in a browser on the mock, with simulated Layers/History
 │   ├── shots.js            drives the panel in Chromium (drags, wheels, undo/redo, tour, every tab) and saves docs/*.png
 │   ├── make_assets.js      logo, wheel, icons, look and FX thumbnails (rendered with math.js)
-│   └── build.sh            tests + screenshots + dist/HR-COLOR-LAB-1.1.0.ccx + install bundle
+│   └── build.sh            tests + screenshots + dist/HR-COLOR-LAB-1.2.0.ccx + install bundle
 ├── installer/              install scripts and guide
 └── dist/
 ```

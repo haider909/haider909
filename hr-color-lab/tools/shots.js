@@ -30,7 +30,9 @@ const path = require("path"), fs = require("fs");
   await shot("tour-5-sliders");
   await p.keyboard.press("ArrowRight"); await p.waitForTimeout(80);
   await p.keyboard.press("ArrowRight"); await p.waitForTimeout(120);
-  await shot("tour-7-wheels");
+  await shot("tour-7-auto-wb");
+  await p.keyboard.press("ArrowRight"); await p.waitForTimeout(120);
+  await shot("tour-8-wheels");
   await p.keyboard.press("Escape");
   check(!(await p.locator(".tour").isVisible()), "Esc closes the tour");
 
@@ -54,9 +56,32 @@ const path = require("path"), fs = require("fs");
   await p.keyboard.press("Enter");
   await idle();
   check((await p.evaluate(() => CR.engine.state().exp_ev)) === 0.35, "typed value applied");
+  // AUTO white balance: reads the Smart Source, sets Temperature/Tint, one undoable state
+  await p.evaluate(() => CR.ui.open("wb"));
+  const a0 = await p.evaluate(() => ({ h: MOCK.doc.states.length, reads: MOCK.api.pixelReads.length }));
+  await p.click('#autowb .chip:has-text("NEUTRAL")');
+  await p.waitForTimeout(150); await idle();
+  const a1 = await p.evaluate(() => {
+    const s = CR.engine.state(), src = MOCK.find("◉ SOURCE · Image"), rd = MOCK.api.pixelReads[MOCK.api.pixelReads.length - 1];
+    return { t: s.wb_temp, g: s.wb_tint, h: MOCK.doc.states.length, reads: MOCK.api.pixelReads.length, fromSource: rd && src && rd.layerID === src.id,
+      wb: !!MOCK.find("White Balance"), last: MOCK.doc.states[MOCK.doc.states.length - 1].name, ui: document.querySelector('.sl[data-key="wb_temp"] .sl-v').textContent };
+  });
+  check(a1.reads === a0.reads + 1 && a1.fromSource, "auto WB read the Smart Source's pixels");
+  check(a1.t < -20 && Math.abs(a1.g) < 15, "auto WB cools the warm test light (" + a1.t + ", " + a1.g + ")");
+  check(a1.wb && a1.h === a0.h + 1 && /Auto neutral/.test(a1.last), "auto WB is one history state: " + a1.last);
+  check(a1.ui.indexOf(String(Math.abs(a1.t))) >= 0, "the Temperature slider shows the result (" + a1.ui + ")");
+  await p.locator('.card[data-sec="wb"]').screenshot({ path: path.join(out, "panel-auto-wb.png") });
+  await p.click('#autowb .chip:has-text("KEEP MOOD")');
+  await p.waitForTimeout(150); await idle();
+  const a2 = await p.evaluate(() => CR.engine.state().wb_temp);
+  check(a2 > a1.t && a2 < 0, "keep mood corrects about half (" + a2 + " vs " + a1.t + ")");
+  await p.evaluate(() => CR.engine.undo()); await idle();
+  check((await p.evaluate(() => CR.engine.state().wb_temp)) === a1.t, "undo goes back to the neutral result");
+  await p.evaluate(() => { const s = CR.engine.state(); s.wb_temp = 0; s.wb_tint = 0; CR.engine.request("reset wb"); }); await idle();
   // wheels
   await p.evaluate(() => CR.ui.open("wheels"));
   const disc = p.locator(".wh-disc").first();
+  await disc.scrollIntoViewIfNeeded();
   const db = await disc.boundingBox();
   await p.mouse.move(db.x + db.width / 2, db.y + db.height / 2);
   await p.mouse.down();

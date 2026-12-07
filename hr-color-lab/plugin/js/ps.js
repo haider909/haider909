@@ -211,11 +211,27 @@
       }
     });
 
+  /* ---------- reading pixels (Auto White Balance) ----------
+     Photoshop's imaging API, downsampled; one layer's own pixels when layerId is given */
+  async function readPixels(docId, layerId, size) {
+    const im = ps.imaging;
+    if (!im || !im.getPixels) throw new Error("Auto white balance needs Photoshop 2023 (v24.2) or newer.");
+    const opt = { documentID: docId, targetSize: { width: size, height: size }, componentSize: 8 };
+    if (layerId != null) opt.layerID = layerId;
+    const res = await im.getPixels(opt);
+    const img = res.imageData;
+    try {
+      const data = await img.getData({ chunky: true });
+      const max = data instanceof Uint16Array ? 32768 : data instanceof Float32Array ? 1 : 255;
+      return { data, comps: img.components || 3, max, w: img.width, h: img.height };
+    } finally { try { img.dispose(); } catch (e) {} }
+  }
+
   CR.ps = {
     ps, app, core, action, constants, px, pct, rgb, TGT, clamp, presetDefault, presetCustom,
     bp, soft, doc, W, H, SF, isGroup, isSmart, isText, isPixel, active, kids, walk, byId, findDeep, childNamed, inside,
     select, selectMany, newLayer, newGroup, groupOf, duplicate, place, rasterize, blend, opacity, labelColor,
     deselect, selectAll, invertSel, selRect, selEllipse, feather, maskFromSelection, fill, F, flipH, restrictChannel, blendIf,
-    adjMake, adjSet, setCurves, setHueSat, makeSolid, setSolid, gradientMap
+    adjMake, adjSet, setCurves, setHueSat, makeSolid, setSolid, gradientMap, readPixels
   };
 })();

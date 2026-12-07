@@ -157,6 +157,49 @@ const tests = {
     ok(!t.mock.find("SCENE") && t.mock.find("FX") && names(t.mock.find("FX"))[0] === "Surreal · Chroma Drift", "switching to a color filter moves it to FX and drops SCENE", t.mock.tree());
   },
 
+  async "auto white balance: measures the source, read-only, then one undoable change"() {
+    const C = boot().CR, M = C.math;
+    // the solver: a gray lit by each light comes out neutral through the real WB curves
+    for (const L of [[1.25, 1, 0.72], [0.82, 1, 1.25], [0.9, 1.12, 0.9], [1.1, 0.88, 1.1], [1.7, 1, 0.58], [1, 1, 1]]) {
+      const r = M.solveWB(L), f = M.wbFns({ wb_temp: r.temp, wb_tint: r.tint });
+      for (const lv of [0.03, 0.18, 0.5]) {
+        const g = L.map((v, i) => f[i](Math.pow((lv * v) / Math.max(...L), 1 / 2.2)));
+        ok((Math.max(...g) - Math.min(...g)) * 255 < 1.5, "solveWB neutralises " + L.join("/") + " at " + lv, JSON.stringify([r, g]));
+      }
+    }
+    // gains keep white white and black black, and zero is exactly no change
+    const f0 = M.wbFns({ wb_temp: 0, wb_tint: 0 }), fw = M.wbFns({ wb_temp: 80, wb_tint: -40 });
+    ok([0, 0.3, 0.7, 1].every((x) => f0.every((f) => Math.abs(f(x) - x) < 1e-9)), "Temperature 0 / Tint 0 is identity");
+    ok(fw.every((f) => f(1) === 1 && f(0) === 0), "white stays white, black stays black");
+    ok(fw.every((f) => { let last = -1; for (let x = 0; x <= 1.0001; x += 0.01) { const y = f(x); if (y < last - 1e-9) return false; last = y; } return true; }), "WB curves are monotonic");
+    ok(M.autoWB(new Uint8Array(3000).fill(255), 3, 255, 1) === null, "an all-white image has nothing to measure");
+
+    // before the Smart Source exists: reads the selected layer, changes nothing
+    const t = boot({ light: [1.2, 1, 0.78] });
+    const n0 = states(t), layers0 = t.mock.tree();
+    const r = await t.E.analyzeWB(1);
+    ok(r && r.temp < -20 && Math.abs(r.tint) < 12 && r.confidence === "high", "warm light measured: cool the image", JSON.stringify(r));
+    ok(states(t) === n0 && t.mock.tree() === layers0, "analysis is read-only: no history state, no layers");
+    ok(t.mock.api.pixelReads[0].inModal && t.mock.api.pixelReads[0].layerID === t.mock.doc.layers[0].id, "reads the selected photo layer inside a modal scope");
+    // after: reads the Smart Source, never the graded composite
+    await set(t, "Grade", { tone_contrast: 30, fx_id: "negative" });
+    const half = await t.E.analyzeWB(0.5);
+    const src = t.mock.doc.layers.find((l) => String(l.name).indexOf("◉ SOURCE") === 0);
+    ok(t.mock.api.pixelReads[1].layerID === src.id, "reads the Smart Source once it exists");
+    ok(half.temp > r.temp && half.temp < 0, "keep mood corrects about half", JSON.stringify([half.temp, r.temp]));
+    // the UI then commits it as a normal change: one state, undoable
+    const n1 = states(t);
+    await set(t, "White Balance · Auto neutral", { wb_temp: r.temp, wb_tint: r.tint });
+    ok(states(t) === n1 + 1 && t.mock.find("White Balance"), "applying it is one history state");
+    await t.E.undo();
+    ok(t.E.state().wb_temp === 0 && !t.mock.find("White Balance"), "undo removes it");
+    // no imaging API (old Photoshop): a clear message, nothing changed
+    const t2 = boot({ noImaging: true });
+    let msg = "";
+    try { await t2.E.analyzeWB(1); } catch (e) { msg = e.message; }
+    ok(/2023|24\\.2/.test(msg) && states(t2) === 1, "older Photoshop: clear message", msg);
+  },
+
   async "inverse filters: real layers, live character, undoable"() {
     const t = boot();
     const C = t.CR, M = C.math;

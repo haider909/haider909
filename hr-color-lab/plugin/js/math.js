@@ -90,12 +90,113 @@
   const toneCurve = (s) => sample(toneFn(s));
 
   /* ---------- WHITE BALANCE (per-channel curves) ---------- */
+  /* White balance works like a camera's: a gain per channel. A gain in linear
+     light is the same gain in gamma space, so each channel is a straight line
+     through black, kept at the image's brightness (luma-weighted), with a short
+     shoulder at the top so whites stay white and nothing hard-clips. */
+  const WB_KNEE = 0.86, WB_KNEE_LOW = 0.78, WB_SCALE = 1.2;
+  function gainCurve(a) {
+    const K = WB_KNEE;
+    if (Math.abs(a - 1) < 1e-6) return (x) => c01(x);
+    if (a > 1) {
+      const x0 = K / a, m = (a - K) / (1 - K);
+      return (x) => { x = c01(x); return x <= x0 ? a * x : K + (1 - K) * (1 - Math.pow(1 - (x - x0) / (1 - x0), m)); };
+    }
+    // gain below 1: a gentle quadratic lifts the top back to white (finite slope)
+    const K2 = WB_KNEE_LOW, y0 = a * K2, c = (1 - y0 - a * (1 - K2)) / ((1 - K2) * (1 - K2));
+    return (x) => { x = c01(x); if (x <= K2) return a * x; const u = x - K2; return y0 + a * u + c * u * u; };
+  }
   function wbFns(s) {
     const t = s.wb_temp / 100, g = s.wb_tint / 100;
-    const k = [0.3 * t + 0.06 * g, 0.04 * t - 0.26 * g, -0.34 * t + 0.08 * g];
-    return k.map((kk) => { const ex = Math.pow(2, -kk); return (x) => Math.pow(c01(x), ex); });
+    const k = [0.3 * t + 0.06 * g, 0.04 * t - 0.26 * g, -0.34 * t + 0.08 * g].map((v) => v * WB_SCALE);
+    const mean = 0.3 * k[0] + 0.59 * k[1] + 0.11 * k[2];
+    return k.map((v) => gainCurve(Math.pow(2, v - mean)));
   }
-  const wbCurves = (s) => { const f = wbFns(s); return { r: sample(f[0]), g: sample(f[1]), b: sample(f[2]) }; };
+  /* more points near the shoulder (Photoshop takes up to 16) */
+  const XS_WB = [0, 32, 64, 96, 128, 160, 184, 204, 220, 234, 246, 255];
+  const wbCurves = (s) => {
+    const f = wbFns(s);
+    const pts = (fn) => { let last = -1; return XS_WB.map((x) => { const y = Math.max(last, Math.round(c01(fn(x / 255)) * 255)); last = y; return [x, y]; }); };
+    return { r: pts(f[0]), g: pts(f[1]), b: pts(f[2]) };
+  };
+
+  /* ---------- AUTO WHITE BALANCE ----------
+     1. Estimate the color of the light from the source pixels:
+        gray world, refined to the pixels that look neutral once corrected
+        ("robust gray"), blended with the brightest highlights ("white patch").
+        Clipped and near-black pixels are ignored; work is in linear light.
+     2. Find the Temperature / Tint that make gray under that light neutral,
+        through wbFns: the very gain curves the White Balance layer gets. */
+  function estimateLight(data, comps, max) {
+    comps = comps || 3; max = max || 255;
+    const n = Math.floor(data.length / comps), step = Math.max(1, Math.floor(n / 60000));
+    const lin = [];
+    for (let i = 0; i < n; i += step) {
+      const k = i * comps;
+      if (comps >= 4 && data[k + 3] < max * 0.5) continue; // transparent
+      const r = data[k] / max, g = data[k + 1] / max, b = data[k + 2] / max;
+      const hi = Math.max(r, g, b);
+      if (hi > 0.97 || hi < 0.04) continue; // clipped or too dark to trust
+      lin.push(Math.pow(r, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2));
+    }
+    const m = lin.length / 3;
+    if (m < 150) return null;
+    const norm = (e) => [e[0] / (e[1] || 1e-6), 1, e[2] / (e[1] || 1e-6)];
+    let e = [1, 1, 1], used = m;
+    for (const t of [Infinity, 0.45, 0.3, 0.22, 0.16]) {
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (let j = 0; j < lin.length; j += 3) {
+        const r = lin[j] / e[0], g = lin[j + 1] / e[1], b = lin[j + 2] / e[2];
+        const hi = Math.max(r, g, b), sat = hi > 0 ? (hi - Math.min(r, g, b)) / hi : 0;
+        if (sat > t) continue;
+        const w = t === Infinity ? 1 : 1 - sat / t;
+        sr += lin[j] * w; sg += lin[j + 1] * w; sb += lin[j + 2] * w; cnt++;
+      }
+      if (cnt < Math.max(40, m * 0.01)) break; // too few neutral pixels: keep the last estimate
+      e = norm([sr, sg, sb]); used = cnt;
+    }
+    // white patch: the brightest 3% once corrected
+    const idx = [];
+    for (let j = 0; j < lin.length; j += 3) idx.push([lin[j] / e[0] + lin[j + 1] + lin[j + 2] / e[2], j]);
+    idx.sort((a, b) => b[0] - a[0]);
+    const top = idx.slice(0, Math.max(10, Math.round(idx.length * 0.03)));
+    const wp = [0, 0, 0];
+    for (const [, j] of top) { wp[0] += lin[j]; wp[1] += lin[j + 1]; wp[2] += lin[j + 2]; }
+    const w = norm(wp);
+    return { light: norm([0, 1, 2].map((i) => Math.pow(e[i], 0.75) * Math.pow(w[i], 0.25))), neutral: used / m };
+  }
+  function solveWB(light) {
+    const top = Math.max(light[0], light[1], light[2]);
+    const GW = [0.5, 2, 1]; // mid gray matters most
+    const grays = [0.05, 0.18, 0.5].map((L) => light.map((v) => Math.pow(c01((L * v) / top), 1 / 2.2)));
+    const score = (t, g) => {
+      const f = wbFns({ wb_temp: t, wb_tint: g });
+      let e = 0;
+      grays.forEach((c, i) => { const o = [f[0](c[0]), f[1](c[1]), f[2](c[2])]; e += GW[i] * ((o[0] - o[1]) * (o[0] - o[1]) + (o[2] - o[1]) * (o[2] - o[1])); });
+      return e;
+    };
+    let best = [0, 0, score(0, 0)];
+    const search = (t0, g0, span, step) => {
+      for (let t = Math.max(-100, t0 - span); t <= Math.min(100, t0 + span); t += step)
+        for (let g = Math.max(-100, g0 - span); g <= Math.min(100, g0 + span); g += step) {
+          const e = score(t, g);
+          if (e < best[2] - 1e-12) best = [t, g, e];
+        }
+    };
+    search(0, 0, 100, 5);
+    search(best[0], best[1], 5, 1);
+    return { temp: best[0], tint: best[1], clamped: Math.abs(best[0]) === 100 || Math.abs(best[1]) === 100 };
+  }
+  /* amount 1 = fully neutral; 0.5 keeps half of the original light ("keep mood") */
+  function autoWB(data, comps, max, amount) {
+    const est = estimateLight(data, comps, max);
+    if (!est) return null;
+    const a = amount == null ? 1 : amount;
+    const r = solveWB(est.light.map((v) => Math.pow(v, a)));
+    r.light = est.light;
+    r.confidence = est.neutral >= 0.08 ? "high" : est.neutral >= 0.02 ? "medium" : "low";
+    return r;
+  }
 
   /* ---------- COLOR WHEELS: lift / gamma / gain / offset ---------- */
   function wheelFns(s) {
@@ -305,7 +406,7 @@
 
   CR.math = {
     clamp, c01, lerp, smooth, hsv2rgb, rgb2hsl, hsl2rgb, luma, toHex, fromHex, hueVec,
-    sample, isIdentity, toneFn, toneCurve, wbFns, wbCurves, wheelFns, wheelCurves, splitLevels,
+    sample, isIdentity, toneFn, toneCurve, wbFns, wbCurves, estimateLight, solveWB, autoWB, wheelFns, wheelCurves, splitLevels,
     hslRanges, rangeWeight, hazeCurve, vigCurve, sabattierCurve, nightCurves, eclipseCurve, chanFlipCurves, NEG_MASK, spline, gradMap, hueShift, pipeline
   };
 })(typeof window !== "undefined" ? window : globalThis);

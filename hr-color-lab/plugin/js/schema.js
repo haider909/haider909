@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
   const CR = (root.CR = root.CR || {});
-  CR.VERSION = "1.1.0";
+  CR.VERSION = "1.2.0";
   CR.NAME = "HR COLOR LAB";
 
   /* ---------- parameters ----------

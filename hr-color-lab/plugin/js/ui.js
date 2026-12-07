@@ -210,7 +210,56 @@
     slider(b, "tone_rolloff");
   }
   {
-    const b = section("wb", { tip: "Color temperature and tint." });
+    const b = section("wb", { tip: "Color temperature and tint. AUTO measures your image and neutralises the color of the light." });
+    /* AUTO: measures the Smart Source (never the graded result) and sets Temperature / Tint */
+    const row = el("div", "autowb");
+    row.setAttribute("id", "autowb");
+    row.appendChild(el("div", "autowb-l", "AUTO"));
+    const MODES = [
+      ["NEUTRAL", 1, "neutral", "Auto white balance: measures your original image and makes its neutral tones truly neutral."],
+      ["KEEP MOOD", 0.5, "keep mood", "Auto white balance that removes half of the color cast, keeping the feel of golden hour, tungsten or shade."]
+    ];
+    let autoBusy = false;
+    const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+    function lightWords(L) {
+      const w = [];
+      if (L[2] < 0.94) w.push("warm"); else if (L[2] > 1.06) w.push("cool");
+      if (L[1] > 1.04 || (L[0] < 0.96 && L[2] < 0.96)) w.push("green"); else if (L[1] < 0.96) w.push("magenta");
+      return w.length ? w.join(", ") + " light" : "near-neutral light";
+    }
+    async function runAuto(amount, name) {
+      if (!S()) return ctx.needDoc();
+      if (autoBusy) return;
+      autoBusy = true;
+      setCls(row, "busy", true);
+      try {
+        const r = await E.analyzeWB(amount);
+        const s = S();
+        if (!s) return;
+        s.wb_temp = r.temp;
+        s.wb_tint = r.tint;
+        s.on_wb = true;
+        afterChange("wb_temp");
+        paintAll();
+        E.request("White Balance · Auto " + name);
+        let msg = "Auto white balance (" + name + "): " + lightWords(r.light) + " → Temperature " + sign(r.temp) + ", Tint " + sign(r.tint) + ".";
+        if (r.clamped) msg += " The cast is stronger than the sliders reach; finish with the Offset wheel.";
+        else if (r.confidence === "low") msg += " Few neutral tones in this image, so check the result.";
+        toast(msg);
+      } catch (e) {
+        toast("Auto white balance: " + e.message, true);
+      } finally {
+        autoBusy = false;
+        setCls(row, "busy", false);
+      }
+    }
+    for (const [label, amount, name, t] of MODES) {
+      const c = el("div", "chip", label);
+      c.addEventListener("click", () => runAuto(amount, name));
+      c.addEventListener("mouseenter", () => tip(t));
+      row.appendChild(c);
+    }
+    b.appendChild(row);
     slider(b, "wb_temp");
     slider(b, "wb_tint");
   }

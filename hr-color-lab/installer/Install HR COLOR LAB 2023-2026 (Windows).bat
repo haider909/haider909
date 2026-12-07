@@ -6,10 +6,10 @@ echo   C I N E R A Z A   1.0   for Photoshop 2023 - 2026
 echo   by Haider Raza
 echo.
 set "HERE=%~dp0"
-set "CCX=%HERE%HR-COLOR-LAB-1.1.0.ccx"
+set "CCX=%HERE%HR-COLOR-LAB-1.2.0.ccx"
 set "PLUG=%HERE%HR COLOR LAB plugin folder"
 if not exist "%CCX%" (
-  echo   Can't find HR-COLOR-LAB-1.1.0.ccx next to this file. Unzip the whole download first.
+  echo   Can't find HR-COLOR-LAB-1.2.0.ccx next to this file. Unzip the whole download first.
   pause & exit /b 1
 )
 tasklist /fi "imagename eq Photoshop.exe" 2>nul | find /i "Photoshop.exe" >nul

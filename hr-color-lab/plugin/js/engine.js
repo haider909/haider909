@@ -812,6 +812,41 @@
     await P.place(res, root, "PLACEBEFORE");
   }, true);
 
+  /* ---------- Auto White Balance: analyse the source, return Temperature / Tint ----------
+     Read-only (no history state). The UI then sets the sliders and commits them
+     as one normal, undoable change. */
+  async function analyzeWB(amount) {
+    await CR.whenIdle();
+    const c = current();
+    if (!c) throw new Error("Open an image first.");
+    running = true;
+    emit({ type: "busy", on: true });
+    try {
+      return await modal("Analyze White Balance", async () => {
+        checkDoc();
+        const src = findSource(c.r), root = findRoot();
+        let id = src ? src.id : null;
+        if (!src) {
+          // not converted yet: read the layer that will become the source, else the whole image
+          const ours = (l) => root && (l.id === root.id || P.inside(l, root));
+          const sel = Array.from(c.d.activeLayers || []).filter((l) => !ours(l) && (P.isPixel(l) || P.isSmart(l)));
+          if (sel.length === 1) id = sel[0].id;
+        }
+        const px = await P.readPixels(c.d.id, id, 384);
+        const res = M.autoWB(px.data, px.comps, px.max, amount);
+        if (!res) throw new Error("The image is almost all clipped or black, so there is nothing to measure.");
+        return res;
+      });
+    } catch (e) {
+      console.error(e);
+      throw new Error(friendly(e));
+    } finally {
+      running = false;
+      emit({ type: "busy", on: false });
+      onPsChange(true);
+    }
+  }
+
   /* ---------- watching Photoshop ---------- */
   let lastDoc = null, psTimer = null;
   function onPsChange(now) {
@@ -862,7 +897,7 @@
   CR.engine = {
     state: () => { const c = current(); return c ? c.r.S : null; },
     setState: (s) => { const c = current(); if (c) c.r.S = CR.sanitize(s); },
-    request, prepare, toggleBefore, editSource, stamp, info,
+    request, prepare, toggleBefore, editSource, stamp, info, analyzeWB,
     undo: () => stepHistory("previous"),
     redo: () => stepHistory("next"),
     on: (f) => listeners.push(f),
