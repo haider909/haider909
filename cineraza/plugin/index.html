@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="hdr">
+      <div class="brand">
+        <img class="logo" src="img/logo.png" alt="CINERAZA">
+        <div class="by">COLOR LAB · BY <b>HAIDER RAZA</b></div>
+      </div>
+      <div class="hdr-tools" id="hdr-tools">
+        <div class="ib dis" id="bUndo"><img src="img/ic-undo.png" alt="Undo"></div>
+        <div class="ib dis" id="bRedo"><img src="img/ic-redo.png" alt="Redo"></div>
+        <div class="ib dis" id="bAB"><img src="img/ic-ab.png" alt="Before/After"></div>
+        <div class="ib" id="bTour"><img src="img/ic-help.png" alt="Tour"></div>
+      </div>
+    </header>
+    <div class="ctx" id="ctx">
+      <span class="dot" id="ctxdot"></span>
+      <span class="ctx-t" id="ctxtxt">Open an image to start grading</span>
+      <span class="ctx-b" id="ctxbtn" style="display:none">MAKE SMART</span>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+    <main class="body" id="body"></main>
+    <footer class="foot">
+      <div class="bar"><div class="bar-in" id="bar"></div></div>
+      <div class="foot-r">
+        <div class="tip" id="status">Hover any control to learn what it does.</div>
+        <div class="ver" id="ver"></div>
+      </div>
+    </footer>
+  </div>
+  <script src="js/schema.js"></script>
+  <script src="js/math.js"></script>
+  <script src="js/ps.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/tour.js"></script>
+</body>
+</html>
