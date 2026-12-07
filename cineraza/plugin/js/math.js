@@ -170,9 +170,22 @@
     g: [[0, 4], [128, 112], [255, 225]],
     b: [[0, 22], [128, 150], [255, 255]]
   });
+  /* Eclipse: a V-shaped curve. Shadows fold over into light, the threshold turns black */
+  function eclipseCurve(p) {
+    const T = Math.round(64 + p * 1.1), top = 236, low = 10;
+    return [[0, top], [Math.round(T / 2), Math.round((top + low) / 2)], [T, low], [Math.round((T + 255) / 2), Math.round((low + 255) / 2)], [255, 255]];
+  }
+  /* Channel Flip: p sweeps the inversion red (0) -> green (50) -> blue (100) */
+  function chanFlipCurves(p) {
+    const t = (p / 100) * 3;
+    const line = (c) => { const a = clamp(1 - Math.abs(t - c) / 1.5, 0, 1); return [[0, Math.round(255 * a)], [255, Math.round(255 * (1 - a))]]; };
+    return { r: line(0), g: line(1.5), b: line(3) };
+  }
+  const NEG_MASK = [242, 148, 82]; // the amber base of color negative film
   CR.GRADMAPS = {
     thermal: [["000000", 0], ["2a0a5e", 0.16], ["2c5bd8", 0.33], ["19c3a6", 0.48], ["9be22d", 0.62], ["ffd400", 0.75], ["ff5a1f", 0.88], ["ffffff", 1]],
-    neon: [["0c0220", 0], ["4b1580", 0.3], ["ff2e88", 0.62], ["5ff4ff", 0.86], ["ffffff", 1]]
+    neon: [["0c0220", 0], ["4b1580", 0.3], ["ff2e88", 0.62], ["5ff4ff", 0.86], ["ffffff", 1]],
+    xray: [["f4fdff", 0], ["bfeeff", 0.16], ["58b6e0", 0.4], ["163f72", 0.7], ["050b1a", 0.9], ["000000", 1]]
   };
 
   /* ---------- monotone spline: evaluates curve points like Photoshop would ---------- */
@@ -219,8 +232,11 @@
     const fx = CR.fxById(s.fx_id);
     const fxOn = fx && fx.kind === "color" && on("fx");
     const fxA = s.fx_amt / 100, fxP = s.fx_p;
-    const tmap = gradMap(CR.GRADMAPS.thermal), nmap = gradMap(CR.GRADMAPS.neon);
+    const tmap = gradMap(CR.GRADMAPS.thermal), nmap = gradMap(CR.GRADMAPS.neon), xmap = gradMap(CR.GRADMAPS.xray);
     const sab = sabattierFn(fxP);
+    const ecl = spline(eclipseCurve(fxP));
+    const cf = chanFlipCurves(fxP), cfn = [spline(cf.r), spline(cf.g), spline(cf.b)];
+    const negK = NEG_MASK.map((v) => lerp(1, v / 255, fxP / 100));
     return (inp) => {
       let c = inp.slice();
       const pre = c.slice();
@@ -273,6 +289,11 @@
           f = [spline(nc.r)(f[0]), spline(nc.g)(f[1]), spline(nc.b)(f[2])];
         } else if (fx.id === "sabattier") f = c.map(sab);
         else if (fx.id === "inverse") { const l = luma(c); const iv = hueShift(c.map((v) => 1 - v), (fxP - 50) * 3.6); const h = rgb2hsl(iv[0], iv[1], iv[2]); f = hsl2rgb(h[0], h[1], l); }
+        else if (fx.id === "antimatter") { const h = rgb2hsl(c[0], c[1], c[2]); f = hsl2rgb(h[0], c01(h[1] * (1 + (fxP - 50) * 0.016)), 1 - luma(c)); }
+        else if (fx.id === "negative") f = c.map((v, i) => (1 - v) * negK[i]);
+        else if (fx.id === "eclipse") f = c.map(ecl);
+        else if (fx.id === "xray") f = hueShift(xmap(luma(c)), (fxP - 50) * 1.8);
+        else if (fx.id === "chanflip") f = c.map((v, i) => cfn[i](v));
         else if (fx.id === "drift") f = hueShift(c, (fxP - 50) * 3.6, 1.2);
         else if (fx.id === "thermal") f = hueShift(tmap(luma(c)), (fxP - 50) * 1.8);
         else if (fx.id === "neon") f = hueShift(nmap(luma(c)), (fxP - 50) * 1.8);
@@ -285,6 +306,6 @@
   CR.math = {
     clamp, c01, lerp, smooth, hsv2rgb, rgb2hsl, hsl2rgb, luma, toHex, fromHex, hueVec,
     sample, isIdentity, toneFn, toneCurve, wbFns, wbCurves, wheelFns, wheelCurves, splitLevels,
-    hslRanges, rangeWeight, hazeCurve, vigCurve, sabattierCurve, nightCurves, spline, gradMap, hueShift, pipeline
+    hslRanges, rangeWeight, hazeCurve, vigCurve, sabattierCurve, nightCurves, eclipseCurve, chanFlipCurves, NEG_MASK, spline, gradMap, hueShift, pipeline
   };
 })(typeof window !== "undefined" ? window : globalThis);

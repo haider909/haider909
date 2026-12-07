@@ -4,7 +4,7 @@ by Haider Raza
 Close Photoshop first. Use whichever method works; you only need one.
 
 METHOD 1 - double-click (easiest)
-  Double-click CINERAZA-1.0.0.ccx. Creative Cloud asks "Install CINERAZA?"
+  Double-click CINERAZA-1.1.0.ccx. Creative Cloud asks "Install CINERAZA?"
   Click Install. (If it warns it's not from the Adobe Marketplace, click OK.)
   If nothing happens: right-click the .ccx > Open with > Creative Cloud.
 

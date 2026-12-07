@@ -334,9 +334,21 @@
       const iv = push(await P.adjMake({ _obj: "invert" }), "Inverse · invert");
       await P.blend(iv, "color");
       push(await P.adjMake(hueSatType), "Inverse · hue");
+    } else if (f.id === "antimatter") {
+      const iv = push(await P.adjMake({ _obj: "invert" }), "Antimatter · invert");
+      await P.blend(iv, "luminosity");
+      push(await P.adjMake(hueSatType), "Antimatter · charge");
+    } else if (f.id === "negative") {
+      push(await P.adjMake({ _obj: "invert" }), "Negative · invert");
+      const m = push(await P.makeSolid(M.NEG_MASK), "Negative · mask");
+      await P.blend(m, "multiply");
+    } else if (f.id === "eclipse") {
+      push(await P.adjMake(curvesType), "Eclipse · curve");
+    } else if (f.id === "chanflip") {
+      push(await P.adjMake(curvesType), "Channel Flip · curves");
     } else if (f.id === "drift") {
       push(await P.adjMake(hueSatType), "Drift · hue");
-    } else if (f.id === "thermal" || f.id === "neon") {
+    } else if (f.id === "thermal" || f.id === "neon" || f.id === "xray") {
       push(await P.gradientMap(CR.GRADMAPS[f.id]), f.name + " · map");
       push(await P.adjMake(hueSatType), f.name + " · hue");
     }
@@ -359,8 +371,12 @@
         await P.adjSet({ _obj: "exposure", presetKind: P.presetCustom, exposure: -Math.round((0.5 + p * 0.025) * 100) / 100, offset: 0, gammaCorrection: 1 });
       } else if (f.id === "sabattier") await P.setCurves(find("· curve"), { c: M.sabattierCurve(p) });
       else if (f.id === "inverse") await P.setHueSat(find("· hue"), { h: (p - 50) * 3.6 });
+      else if (f.id === "antimatter") await P.setHueSat(find("· charge"), { s: (p - 50) * 1.6 });
+      else if (f.id === "negative") P.opacity(find("· mask"), p);
+      else if (f.id === "eclipse") await P.setCurves(find("· curve"), { c: M.eclipseCurve(p) });
+      else if (f.id === "chanflip") await P.setCurves(find("· curves"), M.chanFlipCurves(p));
       else if (f.id === "drift") await P.setHueSat(find("· hue"), { h: (p - 50) * 3.6, s: 20 });
-      else if (f.id === "thermal" || f.id === "neon") await P.setHueSat(find("· hue"), { h: (p - 50) * 1.8 });
+      else if (f.id === "thermal" || f.id === "neon" || f.id === "xray") await P.setHueSat(find("· hue"), { h: (p - 50) * 1.8 });
     }
   });
 

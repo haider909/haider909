@@ -1,6 +1,6 @@
-# CINERAZA 1.0: cinematic color lab for Photoshop, by Haider Raza
+# CINERAZA 1.1: cinematic color lab for Photoshop, by Haider Raza
 
-**CINERAZA** (*cine* + *Raza*) is a docked Photoshop panel for cinematic color grading. It does grading only: exposure, tone, white balance, color wheels, split toning and HSL, plus halation, glow, dreamy diffusion, anamorphic streaks, film grain, vignette, cinema bars and a set of surreal filters. Every control is a slider, and every change is non-destructive and undoable.
+**CINERAZA** (*cine* + *Raza*) is a docked Photoshop panel for cinematic color grading. It does grading only: exposure, tone, white balance, color wheels, split toning and HSL, plus halation, glow, dreamy diffusion, anamorphic streaks, film grain, vignette, cinema bars and 16 surreal filters, including a family of inverse effects. Every control is a slider, and every change is non-destructive and undoable.
 
 | Grade | Optics | Film | Surreal | Looks |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ Before anything is added, CINERAZA turns your image into a **Smart Object** name
 ```
 ◆ CINERAZA                     group (violet), directly above the source
   ├ FILM     Cinema Bars · Film Grain · Vignette
-  ├ FX       surreal color filters (act on the graded image)
+  ├ FX       surreal color and inverse filters (act on the graded image)
   ├ GRADE    Bleach Bypass · Vibrance · Color Mixer · Split Toning ·
   │          Color Wheels · White Balance · Tone Curve · Exposure
   ├ OPTICS   Dreamy Diffusion · Anamorphic Streak · Glow & Bloom · Halation
@@ -67,8 +67,8 @@ Every module card has a **power button** (bypass: hides it without losing the se
 | **GRADE** | **Look Chart**: your grade emulated live on a grey ramp and 8 memory colors (skin, deep skin, sky, foliage, sunset, neon, night, steel), original and graded side by side. **Grade Strength.** **Exposure & Tone:** Exposure (EV), Contrast, Pivot, Highlights, Shadows, Whites, Blacks, Film Fade, Roll-off (film shoulder). **White Balance:** Temperature, Tint. **Color Wheels:** Lift, Gamma, Gain and Offset (hue and amount by dragging, a Level slider under each, exact values on request). **Split Toning:** shadow hue and amount, highlight hue and amount, Balance. **Color Mixer:** hue, saturation and lightness for reds, yellows, greens, cyans, blues and magentas. **Color & Density:** Vibrance, Saturation, Bleach Bypass. |
 | **OPTICS** | **Halation:** Amount, Spread◆, Threshold◆, Hue, Saturation. **Glow & Bloom:** Amount, Radius◆, Threshold◆, Warmth. **Dreamy Diffusion:** Mist / Black Mist / Orton / Velvet, Amount, Softness◆, Haze. **Anamorphic Streak:** Amount, Length◆, Threshold◆, Hue. |
 | **FILM** | **Film Grain:** presets (Fine 35, Vision 35, Super 16, Super 8), Amount, Size◆, Roughness◆, Color, Shadow Protect, Highlight Protect. **Vignette:** Amount (darken or brighten), Size◆, Feather◆, Roundness◆. **Cinema Bars:** 1.85, 2.00, 2.39, 2.76, Opacity. |
-| **SURREAL** | 11 filters with preview tiles, plus Amount and a per-filter Character slider. **Color filters:** Aerochrome (infrared false color), Day for Night, Sabattier (solarization), Inverse Cosmos, Chroma Drift, Heat Vision, Neon Dream. **Scene filters:** Prism Split, Mirror Realm, Ghost Echo, Liquid Dream. |
-| **LOOKS** | 20 original looks in Cinematic, Film Print, Moody, Dream and Surreal groups. Hover a look to preview it on the Look Chart; click to apply. Everything stays editable. **Stills:** grab the current grade, apply it to any image, export or import `.json` preset packs. **Stamp Final:** a merged copy on top. **Reset All.** |
+| **SURREAL** | 16 filters in three families, with preview tiles, plus Amount and a per-filter Character slider. **Color:** Aerochrome (infrared false color), Day for Night, Sabattier (solarization), Chroma Drift, Heat Vision, Neon Dream. **Inverse:** Inverse Cosmos (opposite colors, same light), Antimatter (opposite light, same colors), Film Negative (an uncut negative with its amber mask), Eclipse (only the shadows turn negative, behind a ring of black), X-Ray (a glowing radiograph), Channel Flip (inverts red, green or blue alone). **Scene:** Prism Split, Mirror Realm, Ghost Echo, Liquid Dream. |
+| **LOOKS** | 22 original looks in Cinematic, Film Print, Moody, Dream and Surreal groups. Hover a look to preview it on the Look Chart; click to apply. Everything stays editable. **Stills:** grab the current grade, apply it to any image, export or import `.json` preset packs. **Stamp Final:** a merged copy on top. **Reset All.** |
 
 ### Built-in looks
 | Group | Looks |
@@ -77,15 +77,15 @@ Every module card has a **power button** (bypass: hides it without losing the se
 | Film Print | Warm Print · Super 8 Memory · Silver Bleach · Pastel Fable |
 | Moody | Nocturne Noir · Neon Rain · Code Green · Desert Saga |
 | Dream | Dream Sequence · Velvet Haze · Orton Bloom |
-| Surreal | Infrared Dream · Moonlit · Fever Dream · Mirror World · Ultraviolet |
+| Surreal | Infrared Dream · Moonlit · Fever Dream · Mirror World · Ultraviolet · Antimatter · Total Eclipse |
 
 All looks are original recipes. Film-stock names are avoided on purpose.
 
 ---
 
 ## Install (Photoshop 2023 / v24 or newer, Windows and Mac)
-Download **`dist/CINERAZA-1.0.0-Photoshop2023-2026.zip`**, unzip it, close Photoshop, then use one of these:
-1. **Double-click `CINERAZA-1.0.0.ccx`.** Creative Cloud installs it.
+Download **`dist/CINERAZA-1.1.0-Photoshop2023-2026.zip`**, unzip it, close Photoshop, then use one of these:
+1. **Double-click `CINERAZA-1.1.0.ccx`.** Creative Cloud installs it.
 2. **Installer script:** `Install CINERAZA 2023-2026 (Windows).bat` or `(Mac).command`. It uses Adobe's own plugin installer, or copies the plugin into Photoshop's Plug-ins folder.
 3. **Copy it yourself:** put `CINERAZA plugin folder` into `Photoshop 202x/Plug-ins/` and rename it to `CINERAZA`.
 4. **UXP Developer Tool:** Add Plugin › `plugin/manifest.json` › Load.
@@ -115,11 +115,11 @@ cineraza/
 │       └── tour.js         the guided tour
 ├── tools/
 │   ├── mockps.js           stateful Photoshop mock: layer tree, modal scopes, history states; throws where Photoshop would refuse
-│   ├── smoke.js            end-to-end engine tests (339 checks)
+│   ├── smoke.js            end-to-end engine tests (414 checks)
 │   ├── build_preview.js    → preview.html: the real panel in a browser on the mock, with simulated Layers/History
 │   ├── shots.js            drives the panel in Chromium (drags, wheels, undo/redo, tour, every tab) and saves docs/*.png
 │   ├── make_assets.js      logo, wheel, icons, look and FX thumbnails (rendered with math.js)
-│   └── build.sh            tests + screenshots + dist/CINERAZA-1.0.0.ccx + install bundle
+│   └── build.sh            tests + screenshots + dist/CINERAZA-1.1.0.ccx + install bundle
 ├── installer/              install scripts and guide
 └── dist/
 ```

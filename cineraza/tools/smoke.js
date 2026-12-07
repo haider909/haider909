@@ -157,6 +157,47 @@ const tests = {
     ok(!t.mock.find("SCENE") && t.mock.find("FX") && names(t.mock.find("FX"))[0] === "Surreal · Chroma Drift", "switching to a color filter moves it to FX and drops SCENE", t.mock.tree());
   },
 
+  async "inverse filters: real layers, live character, undoable"() {
+    const t = boot();
+    const C = t.CR, M = C.math;
+    await set(t, "Negative", { fx_id: "negative", fx_p: 55, fx_amt: 80 });
+    ok(!errs(t).length, "negative builds", errs(t).join("\n"));
+    const g = t.mock.find("Surreal · Film Negative");
+    ok(g && names(g).join("|") === "Negative · mask|Negative · invert", "negative = invert + amber mask", t.mock.tree());
+    ok(t.mock.find("Negative · invert").kind === "invert" && t.mock.find("Negative · mask").blendMode === "multiply" && t.mock.find("Negative · mask").opacity === 55, "mask multiplies at the character value");
+    const gid = g.id, n0 = states(t);
+    await set(t, "Mask", { fx_p: 30 });
+    ok(t.mock.find("Surreal · Film Negative").id === gid && t.mock.find("Negative · mask").opacity === 30 && states(t) === n0 + 1, "character is live: no rebuild, one state");
+    await t.E.undo();
+    ok(t.E.state().fx_p === 55 && t.mock.find("Negative · mask").opacity === 55, "undo restores the mask");
+
+    await set(t, "Antimatter", { fx_id: "antimatter", fx_p: 60 });
+    ok(!t.mock.find("Surreal · Film Negative") && t.mock.find("Antimatter · invert").blendMode === "luminosity", "antimatter = invert in luminosity, replaces the previous filter", t.mock.tree());
+    ok(t.mock.find("Antimatter · charge").settings.adjustment[0].saturation === 16, "antimatter color charge");
+
+    await set(t, "Eclipse", { fx_id: "eclipse", fx_p: 45 });
+    const ec = t.mock.find("Eclipse · curve").settings.adjustment[0].curve;
+    ok(ec.length === 5 && ec[0].vertical > 200 && ec[2].vertical < 20 && ec[4].vertical === 255, "eclipse folds the shadows over", JSON.stringify(ec));
+
+    await set(t, "Flip", { fx_id: "chanflip", fx_p: 100 });
+    const adj = t.mock.find("Channel Flip · curves").settings.adjustment;
+    const by = (ch) => adj.find((a) => a.channel._value === ch).curve;
+    ok(by("blue")[0].vertical === 255 && by("blue")[1].vertical === 0 && by("red")[0].vertical === 0 && by("red")[1].vertical === 255, "p=100 inverts only blue", JSON.stringify(adj));
+    await set(t, "Flip", { fx_p: 0 });
+    ok(t.mock.find("Channel Flip · curves").settings.adjustment.find((a) => a.channel._value === "red").curve[0].vertical === 255, "p=0 inverts red");
+
+    await set(t, "X-Ray", { fx_id: "xray", fx_p: 50 });
+    ok(t.mock.find("X-Ray · map").kind === "gradientMap", "x-ray is a gradient map", t.mock.tree());
+
+    // the emulation agrees: negative of white is the mask color, eclipse keeps white, antimatter flips light
+    const neg = M.pipeline(C.sanitize({ fx_id: "negative", fx_p: 100, fx_amt: 100 }))([0, 0, 0]).map((v) => Math.round(v * 255));
+    ok(neg.join() === M.NEG_MASK.join(), "negative of black = the amber base", neg.join());
+    const ecl = M.pipeline(C.sanitize({ fx_id: "eclipse", fx_p: 45, fx_amt: 100 }));
+    ok(ecl([1, 1, 1])[0] > 0.99 && ecl([0, 0, 0])[0] > 0.85, "eclipse: white stays, black glows");
+    const am = M.pipeline(C.sanitize({ fx_id: "antimatter", fx_p: 50, fx_amt: 100 }));
+    ok(am([0.1, 0.1, 0.1])[0] > 0.85 && am([0.9, 0.9, 0.9])[0] < 0.15, "antimatter flips the light");
+  },
+
   async "every module, look and surreal filter builds cleanly"() {
     const t = boot();
     const C = t.CR;

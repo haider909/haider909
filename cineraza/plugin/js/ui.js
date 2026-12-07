@@ -55,7 +55,7 @@
     { id: "grade", label: "GRADE", icon: "img/ic-grade.png", tip: "Exposure, tone, white balance, color wheels, split toning, HSL." },
     { id: "optics", label: "OPTICS", icon: "img/ic-optics.png", tip: "Halation, glow, dreamy diffusion and anamorphic streaks." },
     { id: "film", label: "FILM", icon: "img/ic-film.png", tip: "Film grain, vignette and cinema bars." },
-    { id: "fx", label: "SURREAL", icon: "img/ic-fx.png", tip: "Surreal filters: infrared, day for night, mirror worlds and more." },
+    { id: "fx", label: "SURREAL", icon: "img/ic-fx.png", tip: "Surreal filters: infrared, day for night, inverse worlds, mirror realms and more." },
     { id: "looks", label: "LOOKS", icon: "img/ic-looks.png", tip: "One-click cinematic looks, your saved stills and presets." }
   ];
   const tabsEl = document.getElementById("tabs");
@@ -348,13 +348,24 @@
     const grid = el("div", "tiles");
     grid.setAttribute("id", "fxgrid");
     const tiles = {};
-    const list = [{ id: "none", name: "None", desc: "No surreal filter." }].concat(CR.FX);
+    const list = [];
+    for (const [fam, label] of CR.FX_FAMS) {
+      list.push({ head: label, fam });
+      if (fam === "color") list.push({ id: "none", name: "None", desc: "No surreal filter." });
+      for (const f of CR.FX) if (f.fam === fam) list.push(f);
+    }
     for (const f of list) {
+      if (f.head) {
+        const h = el("div", "tiles-h");
+        h.appendChild(el("div", "tiles-hl", f.head));
+        h.appendChild(el("div", "tiles-hr"));
+        grid.appendChild(h);
+        continue;
+      }
       const t = el("div", "tile");
       t.appendChild(img("img/fx/" + f.id + ".jpg", "tile-i"));
       const cap = el("div", "tile-n", f.name);
       t.appendChild(cap);
-      if (f.kind === "scene") t.appendChild(el("div", "tile-k", "SCENE"));
       t.addEventListener("click", () => {
         const s = S();
         if (!s) return ctx.needDoc();

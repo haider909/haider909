@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
   const CR = (root.CR = root.CR || {});
-  CR.VERSION = "1.0.0";
+  CR.VERSION = "1.1.0";
   CR.NAME = "CINERAZA";
 
   /* ---------- parameters ----------
@@ -151,20 +151,28 @@
 
   /* ---------- Surreal FX ----------
      kind "color": adjustment layers above the grade (they act like a filter on the graded image)
-     kind "scene": copies of your Smart Source below the optics (they change the scene itself) */
+     kind "scene": copies of your Smart Source below the optics (they change the scene itself)
+     fam groups the tiles in the panel: color, inverse (built on inversion), scene */
   CR.FX = [
     { id: "aerochrome", name: "Aerochrome", kind: "color", p: "Hue Drift", pLive: true, pDef: 50, desc: "Infrared false color: foliage turns crimson and pink, skies go deep." },
     { id: "daynight", name: "Day for Night", kind: "color", p: "Moonlight", pLive: true, pDef: 50, desc: "The Hollywood trick: daylight footage turned into blue moonlight." },
     { id: "sabattier", name: "Sabattier", kind: "color", p: "Reversal", pLive: true, pDef: 55, desc: "Darkroom solarization: the brightest tones flip into eerie dark halos." },
-    { id: "inverse", name: "Inverse Cosmos", kind: "color", p: "Hue Spin", pLive: true, pDef: 50, desc: "Every color becomes its opposite while the light stays the same." },
     { id: "drift", name: "Chroma Drift", kind: "color", p: "Hue Spin", pLive: true, pDef: 70, desc: "Rotates the whole color wheel for an otherworldly palette." },
     { id: "thermal", name: "Heat Vision", kind: "color", p: "Palette Shift", pLive: true, pDef: 50, desc: "Thermal camera palette mapped from the image's brightness." },
     { id: "neon", name: "Neon Dream", kind: "color", p: "Palette Shift", pLive: true, pDef: 50, desc: "Ultraviolet duotone: violet shadows, hot-pink mids, cyan highlights." },
+    { id: "inverse", name: "Inverse Cosmos", kind: "color", fam: "inverse", p: "Hue Spin", pLive: true, pDef: 50, desc: "Every color becomes its opposite while the light stays the same." },
+    { id: "antimatter", name: "Antimatter", kind: "color", fam: "inverse", p: "Color Charge", pLive: true, pDef: 60, desc: "Light and dark trade places but every color stays true: glowing shadows, ink-black skies." },
+    { id: "negative", name: "Film Negative", kind: "color", fam: "inverse", p: "Orange Mask", pLive: true, pDef: 55, desc: "The image as an uncut camera negative, with the amber mask of color film." },
+    { id: "eclipse", name: "Eclipse", kind: "color", fam: "inverse", p: "Threshold", pLive: true, pDef: 45, desc: "Only the shadows turn negative and glow; a black ring of night separates them from the light." },
+    { id: "xray", name: "X-Ray", kind: "color", fam: "inverse", p: "Tint", pLive: true, pDef: 50, desc: "A luminous radiograph: dense areas burn white, light falls away into cyan-black." },
+    { id: "chanflip", name: "Channel Flip", kind: "color", fam: "inverse", p: "Channel R·G·B", pLive: true, pDef: 100, desc: "Inverts a single color channel; sweep red, green and blue for alien palettes." },
     { id: "prism", name: "Prism Split", kind: "scene", p: "Split", pLive: false, pDef: 45, desc: "Red and blue drift apart into a dream-like prismatic double." },
     { id: "mirror", name: "Mirror Realm", kind: "scene", p: "Fold Position", pLive: false, pDef: 50, desc: "Folds the frame into a perfect symmetrical mirror world." },
     { id: "ghost", name: "Ghost Echo", kind: "scene", p: "Echo Scale", pLive: false, pDef: 40, desc: "A larger, glowing echo of the scene floats over itself." },
     { id: "liquid", name: "Liquid Dream", kind: "scene", p: "Ripple", pLive: false, pDef: 45, desc: "The scene melts into slow liquid ripples." }
   ];
+  for (const f of CR.FX) f.fam = f.fam || f.kind;
+  CR.FX_FAMS = [["color", "COLOR"], ["inverse", "INVERSE"], ["scene", "SCENE"]];
   CR.fxById = (id) => CR.FX.find((f) => f.id === id) || null;
 
   /* ---------- built-in looks (original recipes) ---------- */
@@ -209,7 +217,11 @@
     { id: "mirrorworld", name: "Mirror World", group: "Surreal", desc: "Perfect symmetry, soft and dreamy.",
       set: { fx_id: "mirror", fx_amt: 100, fx_p: 50, dream_amt: 26, tone_contrast: 14, split_hl_h: 300, split_hl_a: 18, split_sh_h: 200, split_sh_a: 20, grain_amt: 12 } },
     { id: "ultraviolet", name: "Ultraviolet", group: "Surreal", desc: "Neon duotone with streaks and glow.",
-      set: { fx_id: "neon", fx_amt: 80, fx_p: 50, ana_amt: 30, glow_amt: 30, glow_warm: -30, grain_amt: 16 } }
+      set: { fx_id: "neon", fx_amt: 80, fx_p: 50, ana_amt: 30, glow_amt: 30, glow_warm: -30, grain_amt: 16 } },
+    { id: "antimatter", name: "Antimatter", group: "Surreal", desc: "Inverted light, true colors, a glowing negative world.",
+      set: { fx_id: "antimatter", fx_amt: 90, fx_p: 62, tone_contrast: 14, glow_amt: 26, glow_warm: -15, hal_amt: 18, grain_amt: 18, vig_amt: 20 } },
+    { id: "eclipselook", name: "Total Eclipse", group: "Surreal", desc: "Shadows flip into light behind a ring of black.",
+      set: { fx_id: "eclipse", fx_amt: 85, fx_p: 45, tone_contrast: 10, split_hl_h: 35, split_hl_a: 16, glow_amt: 24, dream_amt: 16, grain_amt: 16 } }
   ];
 
   /* ---------- helpers ---------- */

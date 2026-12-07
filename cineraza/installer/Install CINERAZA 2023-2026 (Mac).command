@@ -1,9 +1,9 @@
 #!/bin/bash
 # CINERAZA 1.0 - installer for Photoshop 2023-2026 (Mac). by Haider Raza
 cd "$(dirname "$0")"
-CCX="$(pwd)/CINERAZA-1.0.0.ccx"
+CCX="$(pwd)/CINERAZA-1.1.0.ccx"
 PLUG="$(pwd)/CINERAZA plugin folder"
-[ -f "$CCX" ] || { echo "Can't find CINERAZA-1.0.0.ccx next to this file. Unzip the whole download first."; read -n 1 -s; exit 1; }
+[ -f "$CCX" ] || { echo "Can't find CINERAZA-1.1.0.ccx next to this file. Unzip the whole download first."; read -n 1 -s; exit 1; }
 if pgrep -fq "Adobe Photoshop 20[0-9][0-9].app/Contents/MacOS"; then
   echo "Photoshop is open. Save your work, quit Photoshop, then run this again."; read -n 1 -s; exit 1
 fi
