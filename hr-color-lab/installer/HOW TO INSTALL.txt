@@ -3,19 +3,26 @@ by Haider Raza
 
 Close Photoshop first. Use whichever method works; you only need one.
 
-METHOD 1 - double-click (easiest)
+METHOD 1 - the install wizard (recommended)
+  Windows: double-click "HR COLOR LAB Setup (Windows).exe" and follow the steps.
+           If SmartScreen says "Windows protected your PC": More info > Run anyway.
+           It shows the Photoshop versions it found and lets you choose:
+             - Adobe's plugin installer (recommended), or
+             - copy into Photoshop's Plug-ins folder (works without Creative Cloud;
+               "Add a Photoshop folder" if yours is somewhere unusual).
+           Remove it later: Windows Settings > Apps > HR COLOR LAB > Uninstall.
+  Mac:     double-click "HR COLOR LAB Installer (Mac).app" and follow the steps.
+           If macOS says it can't check the app: right-click it > Open > Open.
+           (macOS 15+: System Settings > Privacy & Security > Open Anyway.)
+           Copying into Photoshop asks for your Mac password.
+           Remove it later: run the installer again > Uninstall.
+
+METHOD 2 - double-click the .ccx
   Double-click HR-COLOR-LAB-1.2.0.ccx. Creative Cloud asks "Install HR COLOR LAB?"
   Click Install. (If it warns it's not from the Adobe Marketplace, click OK.)
   If nothing happens: right-click the .ccx > Open with > Creative Cloud.
-
-METHOD 2 - installer script (if double-click does nothing)
-  Windows: double-click "Install HR COLOR LAB 2023-2026 (Windows).bat"
-           If SmartScreen warns you: More info > Run anyway.
-  Mac:     right-click "Install HR COLOR LAB 2023-2026 (Mac).command" > Open > Open
-  It runs Adobe's own plugin installer directly. If that isn't available, it
-  copies the plugin into Photoshop's Plug-ins folder instead. That step needs
-  admin rights: on Windows right-click the .bat > Run as administrator;
-  on Mac it asks for your password.
+  (The scripts "Install HR COLOR LAB 2023-2026 (Windows).bat" / "(Mac).command"
+  do the same from a terminal window, if you prefer.)
 
 METHOD 3 - copy it yourself (no Creative Cloud needed)
   Copy the folder "HR COLOR LAB plugin folder" into Photoshop's Plug-ins folder
@@ -35,6 +42,7 @@ OPEN IT
   Photoshop: Plugins > HR COLOR LAB. Drag the panel tab next to Layers to dock it.
 
 REMOVE
-  Methods 1-2: Creative Cloud app > Plugins (Manage plugins) > HR COLOR LAB > Uninstall.
+  Method 1:    Windows Settings > Apps > HR COLOR LAB; on Mac run the installer > Uninstall.
+  Method 2:    Creative Cloud app > Plugins (Manage plugins) > HR COLOR LAB > Uninstall.
   Method 3:    delete the HR COLOR LAB folder from Photoshop's Plug-ins folder.
   Method 4:    UXP Developer Tool > ... > Unload / Remove.

@@ -95,11 +95,23 @@ All looks are original recipes. Film-stock names are avoided on purpose.
 ---
 
 ## Install (Photoshop 2023 / v24 or newer, Windows and Mac)
-Download **`dist/HR-COLOR-LAB-1.2.0-Photoshop2023-2026.zip`**, unzip it, close Photoshop, then use one of these:
-1. **Double-click `HR-COLOR-LAB-1.2.0.ccx`.** Creative Cloud installs it.
-2. **Installer script:** `Install HR COLOR LAB 2023-2026 (Windows).bat` or `(Mac).command`. It uses Adobe's own plugin installer, or copies the plugin into Photoshop's Plug-ins folder.
-3. **Copy it yourself:** put `HR COLOR LAB plugin folder` into `Photoshop 202x/Plug-ins/` and rename it to `HR COLOR LAB`.
-4. **UXP Developer Tool:** Add Plugin › `plugin/manifest.json` › Load.
+Close Photoshop, then:
+
+### The install wizard (recommended)
+| | Download | What it does |
+|---|---|---|
+| **Windows** | `dist/HR-COLOR-LAB-1.2.0-Setup.exe` | A setup wizard (Welcome › Photoshop › Install › Finish). It lists the Photoshop 2023+ versions it found and lets you pick **Adobe's plugin installer** (recommended: the same as double-clicking the .ccx) or **copy into Photoshop's Plug-ins folder** (works without Creative Cloud; **Add a Photoshop folder…** for unusual locations). It checks that Photoshop is closed and never leaves two copies. Remove it in **Settings › Apps › HR COLOR LAB**. |
+| **Mac** | `dist/HR-COLOR-LAB-1.2.0-Mac-Installer.zip` → **HR COLOR LAB Installer.app** | The same steps as native macOS dialogs. Copying asks for your password through the standard macOS prompt. Run it again to **update** or **uninstall**. |
+
+Both wizards are unsigned, so the first launch shows a warning:
+- **Windows SmartScreen:** click *More info › Run anyway*.
+- **macOS:** right-click › *Open*. On macOS 15 and later, go to *System Settings › Privacy & Security › Open Anyway*.
+
+### Everything in one download
+**`dist/HR-COLOR-LAB-1.2.0-Photoshop2023-2026.zip`** contains both wizards plus these other ways to install:
+1. **Double-click `HR-COLOR-LAB-1.2.0.ccx`.** Creative Cloud installs it. The `.bat` and `.command` scripts do the same from a terminal window.
+2. **Copy it yourself:** put `HR COLOR LAB plugin folder` into `Photoshop 202x/Plug-ins/` and rename it to `HR COLOR LAB`.
+3. **UXP Developer Tool:** Add Plugin › `plugin/manifest.json` › Load.
 
 Then in Photoshop choose **Plugins › HR COLOR LAB** and dock the panel next to Layers. Details are in `installer/HOW TO INSTALL.txt`.
 
@@ -130,11 +142,16 @@ hr-color-lab/
 │   ├── build_preview.js    → preview.html: the real panel in a browser on the mock, with simulated Layers/History
 │   ├── shots.js            drives the panel in Chromium (drags, wheels, undo/redo, tour, every tab) and saves docs/*.png
 │   ├── make_assets.js      logo, wheel, icons, look and FX thumbnails (rendered with math.js)
-│   └── build.sh            tests + screenshots + dist/HR-COLOR-LAB-1.2.0.ccx + install bundle
-├── installer/              install scripts and guide
+│   ├── build_installers.sh → dist/…-Setup.exe and …-Mac-Installer.zip (needs makensis for Windows)
+│   ├── test_installers.js  runs the Mac wizard end to end with stand-ins; checks Setup.exe's contents
+│   └── build.sh            tests + screenshots + .ccx + both wizards + install bundle
+├── installer/              install guide, scripts and the wizards
+│   ├── windows/setup.nsi   Windows setup wizard (NSIS 3, Modern UI)
+│   ├── mac/installer.sh    Mac wizard (native dialogs), packaged as an .app with mac/Info.plist
+│   └── art/                wizard icon (.ico/.icns) and images, from tools/make_installer_art.js
 └── dist/
 ```
-Run `bash tools/build.sh` (needs Node and Playwright). Tests run against a mock: there is no Photoshop in CI, so test the `.ccx` in real Photoshop before release.
+Run `bash tools/build.sh` (needs Node, Playwright, Python with Pillow, and NSIS 3 `makensis` for the Windows wizard). Tests run against a mock: there is no Photoshop in CI, so test the `.ccx` in real Photoshop before release, and the wizards on a real Windows PC and Mac.
 
 **Adding a look:** add an entry to `CR.LOOKS` in `plugin/js/schema.js` (only the keys that differ from the defaults), then run `node tools/make_assets.js` to render its thumbnail.
 

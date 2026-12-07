@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 title HR COLOR LAB - installer for Photoshop 2023 to 2026
 echo.
-echo   C I N E R A Z A   1.0   for Photoshop 2023 - 2026
+echo   H R   C O L O R   L A B   for Photoshop 2023 - 2026
 echo   by Haider Raza
 echo.
 set "HERE=%~dp0"
